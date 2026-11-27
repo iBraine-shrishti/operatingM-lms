@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { lmsService } from "../services/lmsService";
+import { crmService } from "../services/crmService";
 import { useAuth } from "../context/AuthContext";
 import { checkStudentCourseAccess } from "../components/profile/profileUtils";
 import { useToast } from "../context/ToastContext";
