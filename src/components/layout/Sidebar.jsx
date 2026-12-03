@@ -130,18 +130,7 @@ export const Sidebar = ({ collapsed, onToggleCollapse, onCloseMobile }) => {
       return false;
     }
   });
-  const [liveJobsCount, setLiveJobsCount] = useState(() => {
-    try {
-      const raw = localStorage.getItem("om_crm_job_postings");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return parsed.filter((j) => j.status === "approved").length;
-      }
-      return 3;
-    } catch {
-      return 3;
-    }
-  });
+  const [liveJobsCount, setLiveJobsCount] = useState(0);
   const [liveExamsCount, setLiveExamsCount] = useState(() => {
     try {
       const cached = localStorage.getItem("om_lms_student_exams_cache");
@@ -478,16 +467,24 @@ export const Sidebar = ({ collapsed, onToggleCollapse, onCloseMobile }) => {
     }
 
     const updateJobsCount = () => {
-      try {
-        const raw = localStorage.getItem("om_crm_job_postings");
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          setLiveJobsCount(parsed.filter((j) => j.status === "approved").length);
-        }
-      } catch (err) {
-        console.warn("Could not calculate jobs count in sidebar:", err);
-      }
+      const baseApi = CRM_BACKEND_API || "https://crm.dmsoi.org/api";
+      fetch(`${baseApi}/lms/jobs/${cleanId ? `?student_id=${encodeURIComponent(cleanId)}` : ""}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!isMounted || !data || !data.success) return;
+          const jobsLen = Array.isArray(data.jobs) ? data.jobs.length : 0;
+          const appsLen = Array.isArray(data.applications) ? data.applications.length : 0;
+          setLiveJobsCount(jobsLen);
+          if (jobsLen > 0 || appsLen > 0) {
+            setHasJobAccess(true);
+          }
+        })
+        .catch((err) => {
+          console.warn("Could not fetch jobs count in sidebar:", err);
+        });
     };
+
+    updateJobsCount();
 
     window.addEventListener("storage", checkAccess);
     window.addEventListener("storage", updateJobsCount);
@@ -618,7 +615,7 @@ export const Sidebar = ({ collapsed, onToggleCollapse, onCloseMobile }) => {
                 name: "Placement",
                 path: "/placement",
                 icon: Briefcase,
-                badge: liveJobsCount > 0 ? `${liveJobsCount} Jobs` : "Hiring",
+                badge: liveJobsCount === 1 ? "1 Job" : `${liveJobsCount} Jobs`,
                 color: "text-blue-600 dark:text-cyan-400",
               },
             ]
