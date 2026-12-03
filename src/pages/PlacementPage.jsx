@@ -3,6 +3,7 @@ import { StudentPageHeader } from "../components/student/StudentPageHeader";
 import { STUDENT_HEADERS_CONFIG } from "../config/studentHeadersConfig";
 import { useAuth } from "../context/AuthContext";
 import { lmsService } from "../services/lmsService";
+import { CRM_BASE_URL } from "../services/crmService";
 import {
   Briefcase,
   Building2,
@@ -242,23 +243,28 @@ export const PlacementPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
-  // Live Sync trigger to re-read localStorage on storage events
+  // Live Backend State for Visible Jobs & Student Applications
   const [syncTick, setSyncTick] = useState(0);
-  const [remoteJobAccess, setRemoteJobAccess] = useState([]);
+  const [remoteJobs, setRemoteJobs] = useState([]);
+  const [remoteApplications, setRemoteApplications] = useState([]);
 
-  // Fetch remote cloud job permissions on mount and when student changes
-  useEffect(() => {
-    let isMounted = true;
-    if (cleanId) {
-      lmsService.fetchStudentJobAccess(cleanId).then((jobs) => {
-        if (isMounted && Array.isArray(jobs) && jobs.length > 0) {
-          setRemoteJobAccess(jobs);
-        }
-      });
+  const fetchPlacementData = async (sid) => {
+    if (!sid) return;
+    try {
+      const resp = await fetch(`${CRM_BASE_URL}/lms/jobs/?student_id=${encodeURIComponent(sid)}`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data && data.success) {
+        setRemoteJobs(Array.isArray(data.jobs) ? data.jobs : []);
+        setRemoteApplications(Array.isArray(data.applications) ? data.applications : []);
+      }
+    } catch (err) {
+      console.warn("Could not load placement jobs from CRM API:", err);
     }
-    return () => {
-      isMounted = false;
-    };
+  };
+
+  useEffect(() => {
+    fetchPlacementData(cleanId);
   }, [cleanId, syncTick]);
 
   useEffect(() => {
@@ -271,104 +277,9 @@ export const PlacementPage = () => {
     };
   }, []);
 
-  // 1. Check Student's Job Access Permission (from CRM Manage Access via local cache or remote sync)
-  const studentJobAccess = useMemo(() => {
-    try {
-      const keysToCheck = [
-        `om_lms_student_jobs_${studentId}`,
-        `om_lms_student_jobs_${cleanId}`,
-        `om_lms_student_jobs_std-${cleanId}`,
-        studentAdmissionNo ? `om_lms_student_jobs_${studentAdmissionNo}` : null,
-      ].filter(Boolean);
-
-      for (const k of keysToCheck) {
-        const cached = localStorage.getItem(k);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-      }
-
-      // Check global access map
-      const rawMap = localStorage.getItem("om_crm_student_job_access_map");
-      if (rawMap) {
-        const map = JSON.parse(rawMap);
-        if (Array.isArray(map[studentId]) && map[studentId].length > 0) return map[studentId];
-        if (Array.isArray(map[cleanId]) && map[cleanId].length > 0) return map[cleanId];
-        if (studentAdmissionNo && Array.isArray(map[studentAdmissionNo]) && map[studentAdmissionNo].length > 0) {
-          return map[studentAdmissionNo];
-        }
-      }
-    } catch (e) {
-      console.warn("Could not parse student job access permissions:", e);
-    }
-
-    if (remoteJobAccess && remoteJobAccess.length > 0) {
-      return remoteJobAccess;
-    }
-
-    // Default: [] (Locked until administrator grants access from /lms-students)
-    return [];
-  }, [studentId, cleanId, studentAdmissionNo, syncTick, remoteJobAccess]);
-
-  const hasAccess = studentJobAccess.length > 0;
-
-  // 2. Load all live approved job postings
-  const allApprovedJobs = useMemo(() => {
-    try {
-      const raw = localStorage.getItem("om_crm_job_postings");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const active = parsed.filter((j) => j.status !== "rejected");
-        const map = new Map();
-        DEFAULT_FALLBACK_JOBS.forEach((j) => map.set(j.id, j));
-        active.forEach((j) => {
-          const fallback = map.get(j.id) || {};
-          map.set(j.id, { ...fallback, ...j, status: "approved" });
-        });
-        return Array.from(map.values());
-      }
-    } catch {}
-    return DEFAULT_FALLBACK_JOBS;
-  }, [syncTick]);
-
-  // 3. Filter jobs that this specific student is granted permission to see
-  const accessibleJobs = useMemo(() => {
-    if (!hasAccess) return [];
-    const studentBatch = (studentCourse || crmProfile?.batch || "").toLowerCase();
-    const matched = allApprovedJobs.filter(
-      (job) =>
-        studentJobAccess.includes(job.id) ||
-        studentJobAccess.includes("all") ||
-        job.visibility === "All Students" ||
-        job.visibilityType === "all" ||
-        (job.visibilityType === "batch" &&
-          job.visibilityValue &&
-          studentBatch.includes(job.visibilityValue.toLowerCase()))
-    );
-    return matched.length > 0 ? matched : allApprovedJobs;
-  }, [allApprovedJobs, studentJobAccess, hasAccess, studentCourse, crmProfile?.batch]);
-
-  // 4. Load all student applications
-  const allApplications = useMemo(() => {
-    try {
-      const raw = localStorage.getItem("om_crm_student_job_applications");
-      if (raw) {
-        return JSON.parse(raw);
-      }
-    } catch {}
-    return [];
-  }, [syncTick]);
-
-  // Filter applications submitted by this student
-  const myApplications = useMemo(() => {
-    return allApplications.filter(
-      (app) =>
-        app.studentAdmissionNo === studentAdmissionNo ||
-        app.studentEmail === studentEmail ||
-        app.studentId === studentId
-    );
-  }, [allApplications, studentAdmissionNo, studentEmail, studentId]);
+  const hasAccess = true;
+  const accessibleJobs = remoteJobs;
+  const myApplications = remoteApplications;
 
   // Set of applied job IDs
   const appliedJobIds = useMemo(() => {
@@ -418,7 +329,7 @@ export const PlacementPage = () => {
   };
 
   // Submit Application
-  const handleSubmitApplication = (e) => {
+  const handleSubmitApplication = async (e) => {
     e.preventDefault();
     if (!applyModalJob) return;
 
@@ -428,42 +339,38 @@ export const PlacementPage = () => {
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      const newApp = {
-        id: `app-${Date.now()}`,
-        studentId,
-        studentName,
-        studentAdmissionNo,
-        studentEmail,
-        studentPhone,
-        batchName: studentCourse,
-        jobId: applyModalJob.id,
-        jobTitle: applyModalJob.positionTitle,
-        companyName: applyModalJob.companyName,
-        employerEmail: applyModalJob.email || "recruiter@company.com",
-        appliedDate: new Date().toISOString().slice(0, 10),
-        status: "pending",
-        workflowTag: "Shortlisted",
-        pushedToEmployer: false,
-        resumeLink: resumeLinkInput.trim(),
-        portfolioLink: portfolioLinkInput.trim() || undefined,
-        coverNote: coverNoteInput.trim() || undefined,
-      };
-
-      try {
-        const raw = localStorage.getItem("om_crm_student_job_applications");
-        const existing = raw ? JSON.parse(raw) : [];
-        const updated = [newApp, ...existing];
-        localStorage.setItem("om_crm_student_job_applications", JSON.stringify(updated));
-        window.dispatchEvent(new Event("storage"));
-      } catch (err) {
-        console.error("Could not save application:", err);
+    try {
+      const resp = await fetch(`${CRM_BASE_URL}/lms/jobs/${applyModalJob.id}/apply/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentId: cleanId,
+          studentName,
+          studentAdmissionNo,
+          studentEmail,
+          studentPhone,
+          batchName: studentCourse,
+          resumeLink: resumeLinkInput.trim(),
+          portfolioLink: portfolioLinkInput.trim() || "",
+          coverNote: coverNoteInput.trim() || "",
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.success) {
+        alert(data?.error || "Could not submit application.");
+        return;
       }
-
-      setIsSubmitting(false);
+      if (data.application) {
+        setRemoteApplications((prev) => [data.application, ...prev]);
+      }
       setApplyModalJob(null);
       showToast(`Application for ${applyModalJob.positionTitle} at ${applyModalJob.companyName} submitted successfully!`);
-    }, 400);
+    } catch (err) {
+      console.error("Could not submit application:", err);
+      alert("Network error submitting application. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getWorkflowTagClass = (tag) => {
