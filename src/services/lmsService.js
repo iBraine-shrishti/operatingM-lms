@@ -226,6 +226,14 @@ export const lmsService = {
                 `${STORAGE_PREFIX}perms_${studentId}`,
                 JSON.stringify(data.courses),
               );
+              localStorage.setItem(
+                `${STORAGE_PREFIX}special_access_${studentId}`,
+                JSON.stringify({
+                  specialVideoAccess: Boolean(data.specialVideoAccess),
+                  specialAccessUntil: data.specialAccessUntil || "",
+                  specialAccessReason: data.specialAccessReason || "",
+                }),
+              );
             } catch (e) {}
             return data.courses;
           }

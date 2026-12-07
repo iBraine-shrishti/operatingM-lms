@@ -563,6 +563,32 @@ export const mapStudentDataFromCrm = (crm, user) => {
  *    Universally valid for 365 days (366 days in leap year) from admission/registration,
  *    IRRESPECTIVE of when the batch/course completes. Videos remain 100% unlocked for the entire year.
  */
+export const hasActiveSpecialVideoAccess = (crm, user) => {
+  let flag = Boolean(crm?.specialVideoAccess ?? user?.specialVideoAccess);
+  let until = crm?.specialAccessUntil ?? user?.specialAccessUntil ?? "";
+
+  if (!flag && typeof window !== "undefined") {
+    try {
+      const sid = String(crm?.id || user?.crmAdmissionId || user?.id || "").replace("std-", "").replace("OMC-", "").replace(/^0+/, "");
+      if (sid) {
+        const raw = localStorage.getItem(`om_lms_v12_special_access_${sid}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          flag = Boolean(parsed?.specialVideoAccess);
+          until = parsed?.specialAccessUntil || "";
+        }
+      }
+    } catch {}
+  }
+
+  if (!flag) return false;
+  if (!until) return true;
+
+  const expDate = new Date(`${String(until).slice(0, 10)}T23:59:59`);
+  if (isNaN(expDate.getTime())) return true;
+  return Date.now() <= expDate.getTime();
+};
+
 export const checkStudentCourseAccess = (crm, user, isAdmin = false) => {
   const studentData = mapStudentDataFromCrm(crm, user);
 
@@ -578,8 +604,15 @@ export const checkStudentCourseAccess = (crm, user, isAdmin = false) => {
     user?.registration_date ||
     null;
 
-  // 1. Video Validity (365 / 366 days universal rule)
+  // 1. Video Validity (365 / 366 days universal rule + Special Video Access override)
   const videoValidity = calculateVideoValidity(rawAdmission);
+  const specialVideoAccess = hasActiveSpecialVideoAccess(crm, user);
+  const effectiveHasVideoAccess = videoValidity.hasVideoAccess || specialVideoAccess;
+  const effectiveIsVideoExpired = !effectiveHasVideoAccess;
+  const effectiveVideoDaysLeft =
+    specialVideoAccess && videoValidity.videoDaysLeft <= 0
+      ? 1
+      : videoValidity.videoDaysLeft;
 
   // 2. Schedule Validity (course duration: 2 / 3 / 6 / 9 / 12 months)
   const scheduleValidity = calculateScheduleValidity(studentData, crm, user);
@@ -612,12 +645,13 @@ export const checkStudentCourseAccess = (crm, user, isAdmin = false) => {
   }
 
   return {
-    // 1. Universal Video Lecture Access (365 / 366 days rule from admission)
-    hasAccess: videoValidity.hasVideoAccess,
-    hasVideoAccess: videoValidity.hasVideoAccess,
-    isVideoExpired: videoValidity.isVideoExpired,
-    videoDaysLeft: videoValidity.videoDaysLeft,
-    videoExpiryDate: videoValidity.videoExpiryDate,
+    // 1. Universal Video Lecture Access (365 / 366 days rule from admission OR Special Video Access override)
+    hasAccess: effectiveHasVideoAccess,
+    hasVideoAccess: effectiveHasVideoAccess,
+    isVideoExpired: effectiveIsVideoExpired,
+    specialVideoAccess,
+    videoDaysLeft: effectiveVideoDaysLeft,
+    videoExpiryDate: specialVideoAccess && videoValidity.isVideoExpired ? "Special Access Active" : videoValidity.videoExpiryDate,
     videoTotalDays: videoValidity.totalDays,
     isLeapYear: videoValidity.isLeapYear,
 
@@ -629,9 +663,9 @@ export const checkStudentCourseAccess = (crm, user, isAdmin = false) => {
     courseDuration: scheduleValidity.courseDuration,
 
     // Legacy / Unified mappings:
-    // In video contexts, isExpired strictly tracks video validity (365 days rule)
-    isExpired: videoValidity.isVideoExpired,
-    daysLeft: videoValidity.videoDaysLeft,
+    // In video contexts, isExpired strictly tracks video validity (365 days rule + Special Access override)
+    isExpired: effectiveIsVideoExpired,
+    daysLeft: effectiveVideoDaysLeft,
 
     hasAssignedBatch: studentData.hasAssignedBatch,
     courseEnd: scheduleValidity.scheduleEndDate,
