@@ -246,6 +246,11 @@ export const PlacementPage = () => {
   const [portfolioLinkInput, setPortfolioLinkInput] = useState("");
   const [includeLmsResume, setIncludeLmsResume] = useState(false);
   const [includeLmsPortfolio, setIncludeLmsPortfolio] = useState(false);
+  const [customLabel1Input, setCustomLabel1Input] = useState("");
+  const [customUrl1Input, setCustomUrl1Input] = useState("");
+  const [customLabel2Input, setCustomLabel2Input] = useState("");
+  const [customUrl2Input, setCustomUrl2Input] = useState("");
+  const [attachmentFile, setAttachmentFile] = useState(null);
   const [coverNoteInput, setCoverNoteInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -367,6 +372,11 @@ export const PlacementPage = () => {
     setIncludeLmsPortfolio(hasLmsPortfolio);
     setResumeLinkInput(cachedResume);
     setPortfolioLinkInput(hasLmsPortfolio ? lmsPortfolioUrl : cachedPortfolio);
+    setCustomLabel1Input("");
+    setCustomUrl1Input("");
+    setCustomLabel2Input("");
+    setCustomUrl2Input("");
+    setAttachmentFile(null);
     setCoverNoteInput("");
   };
 
@@ -426,6 +436,31 @@ export const PlacementPage = () => {
         }
       }
 
+      let uploadedAttachmentUrl = "";
+      let uploadedAttachmentName = "";
+      if (attachmentFile) {
+        try {
+          const attFd = new FormData();
+          attFd.append("attachment", attachmentFile, attachmentFile.name);
+          attFd.append("student_id", cleanId);
+          const attResp = await fetch(`${CRM_BASE_URL}/lms/jobs/upload-attachment/`, {
+            method: "POST",
+            body: attFd,
+          });
+          const attData = await attResp.json();
+          if (!attResp.ok || !attData?.success || !attData?.url) {
+            alert(attData?.error || "Could not upload attachment file.");
+            return;
+          }
+          uploadedAttachmentUrl = attData.url;
+          uploadedAttachmentName = attData.name || attachmentFile.name;
+        } catch (attErr) {
+          console.error("Attachment upload error:", attErr);
+          alert("Could not upload attachment file. Please try again.");
+          return;
+        }
+      }
+
       const resp = await fetch(`${CRM_BASE_URL}/lms/jobs/${applyModalJob.id}/apply/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -438,6 +473,12 @@ export const PlacementPage = () => {
           batchName: studentCourse,
           resumeLink: finalResumeUrl,
           portfolioLink: portfolioLinkInput.trim() || "",
+          customLabel1: customLabel1Input.trim() || "",
+          customUrl1: customUrl1Input.trim() || "",
+          customLabel2: customLabel2Input.trim() || "",
+          customUrl2: customUrl2Input.trim() || "",
+          attachmentUrl: uploadedAttachmentUrl,
+          attachmentName: uploadedAttachmentName,
           coverNote: coverNoteInput.trim() || "",
         }),
       });
@@ -956,7 +997,7 @@ export const PlacementPage = () => {
                 </div>
 
                 {/* Modal Form */}
-                <form onSubmit={handleSubmitApplication} className="p-5 space-y-4">
+                <form onSubmit={handleSubmitApplication} className="p-5 space-y-4 max-h-[78vh] overflow-y-auto">
                   {/* Candidate Readonly Summary */}
                   <div className="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 text-xs">
                     <div>
@@ -1061,6 +1102,97 @@ export const PlacementPage = () => {
                           : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
                       }`}
                     />
+                  </div>
+
+                  {/* 2 Labeled Custom Links (Optional) */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
+                      Additional Custom Links (Optional — mention what each link is for)
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                      <input
+                        type="text"
+                        maxLength={60}
+                        placeholder="Label (e.g. LinkedIn)"
+                        value={customLabel1Input}
+                        onChange={(e) => setCustomLabel1Input(e.target.value)}
+                        className="sm:col-span-4 px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873]"
+                      />
+                      <input
+                        type="url"
+                        placeholder="https://linkedin.com/in/..."
+                        value={customUrl1Input}
+                        onChange={(e) => setCustomUrl1Input(e.target.value)}
+                        className="sm:col-span-8 px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873]"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                      <input
+                        type="text"
+                        maxLength={60}
+                        placeholder="Label (e.g. Behance / Case Study)"
+                        value={customLabel2Input}
+                        onChange={(e) => setCustomLabel2Input(e.target.value)}
+                        className="sm:col-span-4 px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873]"
+                      />
+                      <input
+                        type="url"
+                        placeholder="https://behance.net/..."
+                        value={customUrl2Input}
+                        onChange={(e) => setCustomUrl2Input(e.target.value)}
+                        className="sm:col-span-8 px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Additional File Attachment (PDF / DOC / PPT / Image) */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                      <span>Supporting Attachment (Optional File / PDF)</span>
+                      <span className="text-[10px] text-slate-400 font-normal">
+                        PDF, DOC, PPT, PNG, JPG (Max 15MB)
+                      </span>
+                    </label>
+                    {attachmentFile ? (
+                      <div className="w-full px-3 py-2 rounded-xl text-xs border bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <FileText size={14} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
+                          <span className="font-bold text-emerald-900 dark:text-emerald-200 truncate">
+                            {attachmentFile.name}
+                          </span>
+                          <span className="text-[10.5px] text-emerald-700/80 shrink-0">
+                            ({(attachmentFile.size / 1024).toFixed(0)} KB)
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setAttachmentFile(null)}
+                          className="text-[11px] font-bold text-rose-600 hover:underline shrink-0 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="w-full px-3 py-2.5 rounded-xl text-xs border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 hover:border-[#003873] flex items-center justify-center gap-2 text-slate-600 dark:text-slate-300 font-semibold cursor-pointer transition">
+                        <FileText size={14} className="text-[#003873] dark:text-sky-400" />
+                        <span>Click to attach PDF, Document, or Work Sample</span>
+                        <input
+                          type="file"
+                          accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              if (f.size > 15 * 1024 * 1024) {
+                                alert("Attachment must be 15 MB or smaller.");
+                                return;
+                              }
+                              setAttachmentFile(f);
+                            }
+                          }}
+                        />
+                      </label>
+                    )}
                   </div>
 
                   {/* Cover Note / Message to Employer */}
