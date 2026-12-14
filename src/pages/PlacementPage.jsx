@@ -1,9 +1,13 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { StudentPageHeader } from "../components/student/StudentPageHeader";
 import { STUDENT_HEADERS_CONFIG } from "../config/studentHeadersConfig";
 import { useAuth } from "../context/AuthContext";
 import { lmsService } from "../services/lmsService";
 import { CRM_BASE_URL } from "../services/crmService";
+import { ResumePreview } from "../components/resume/ResumePreview";
+import { createInitialResumeData } from "../components/resume/resumeData";
+import { getThemeById } from "../components/resume/ResumeThemes";
+import { generateResumePdfBlob } from "../utils/resumePdfGenerator";
 import {
   Briefcase,
   Building2,
@@ -236,6 +240,7 @@ export const PlacementPage = () => {
 
   // Modal State for Applying & Full Details Popup
   const [selectedJobDetails, setSelectedJobDetails] = useState(null);
+  const resumeCaptureRef = useRef(null);
   const [applyModalJob, setApplyModalJob] = useState(null);
   const [resumeLinkInput, setResumeLinkInput] = useState("");
   const [portfolioLinkInput, setPortfolioLinkInput] = useState("");
@@ -319,6 +324,32 @@ export const PlacementPage = () => {
     setTimeout(() => setToastMessage(""), 3500);
   };
 
+  const lmsResumeSnapshot = useMemo(() => {
+    try {
+      const raw = localStorage.getItem("om_lms_resume_data");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          data: {
+            ...parsed,
+            footerInfo: {
+              showPageNumber: true,
+              ...(parsed.footerInfo || {}),
+              showLogo: parsed.footerInfo?.showLogo ?? true,
+            },
+          },
+          templateId: localStorage.getItem("om_lms_resume_template") || "modern-executive",
+          theme: getThemeById(localStorage.getItem("om_lms_resume_theme") || "om-navy", "#003873"),
+        };
+      }
+    } catch {}
+    return {
+      data: createInitialResumeData(studentUser, crmProfile, null, []),
+      templateId: "modern-executive",
+      theme: getThemeById("om-navy", "#003873"),
+    };
+  }, [applyModalJob, studentUser, crmProfile]);
+
   // Open Apply Modal
   const handleOpenApplyModal = (job) => {
     setApplyModalJob(job);
@@ -328,14 +359,13 @@ export const PlacementPage = () => {
       localStorage.getItem(`om_lms_portfolio_data_${sidKey}`) ||
         localStorage.getItem("om_lms_portfolio_data")
     );
-    const lmsResumeUrl = `${window.location.origin}/resume-live?student_id=${encodeURIComponent(cleanId)}`;
     const lmsPortfolioUrl = `${window.location.origin}/portfolio-live?student_id=${encodeURIComponent(cleanId)}`;
     const cachedResume = localStorage.getItem("om_lms_student_resume_url") || "";
     const cachedPortfolio = localStorage.getItem("om_lms_student_portfolio_url") || "";
 
     setIncludeLmsResume(hasLmsResume);
     setIncludeLmsPortfolio(hasLmsPortfolio);
-    setResumeLinkInput(hasLmsResume ? lmsResumeUrl : cachedResume);
+    setResumeLinkInput(cachedResume);
     setPortfolioLinkInput(hasLmsPortfolio ? lmsPortfolioUrl : cachedPortfolio);
     setCoverNoteInput("");
   };
@@ -345,39 +375,54 @@ export const PlacementPage = () => {
     e.preventDefault();
     if (!applyModalJob) return;
 
-    if (!resumeLinkInput.trim()) {
-      alert("Please include your LMS Resume or provide a verified Resume URL.");
+    if (!includeLmsResume && !resumeLinkInput.trim()) {
+      alert("Please attach your LMS Resume PDF or provide a verified Resume URL.");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      if (includeLmsResume || includeLmsPortfolio) {
+      let finalResumeUrl = resumeLinkInput.trim();
+
+      if (includeLmsResume) {
+        try {
+          const pdfBlob = await generateResumePdfBlob(resumeCaptureRef.current);
+          const safeFileName = `${(studentName || "Student").replace(/[^a-zA-Z0-9_-]+/g, "_")}_Resume.pdf`;
+          const fd = new FormData();
+          fd.append("resume_pdf", pdfBlob, safeFileName);
+          fd.append("student_id", cleanId);
+          const upResp = await fetch(`${CRM_BASE_URL}/lms/jobs/upload-resume/`, {
+            method: "POST",
+            body: fd,
+          });
+          const upData = await upResp.json();
+          if (!upResp.ok || !upData?.success || !upData?.url) {
+            alert(upData?.error || "Could not generate/upload LMS Resume PDF.");
+            return;
+          }
+          finalResumeUrl = upData.url;
+        } catch (pdfErr) {
+          console.error("Resume PDF generation/upload error:", pdfErr);
+          alert("Could not generate your LMS Resume PDF. Please try again or paste a Resume URL.");
+          return;
+        }
+      }
+
+      if (includeLmsPortfolio) {
         try {
           const sidKey = crmProfile?.id || studentUser?.id || "default";
-          const rawResume = localStorage.getItem("om_lms_resume_data");
           const rawPortfolio =
             localStorage.getItem(`om_lms_portfolio_data_${sidKey}`) ||
             localStorage.getItem("om_lms_portfolio_data");
-          const showcaseBody = { studentName };
-          if (includeLmsResume && rawResume) {
-            const parsedR = JSON.parse(rawResume);
-            parsedR._templateId = localStorage.getItem("om_lms_resume_template") || "modern-executive";
-            parsedR._themeId = localStorage.getItem("om_lms_resume_theme") || "om-navy";
-            showcaseBody.resume = parsedR;
-          }
-          if (includeLmsPortfolio && rawPortfolio) {
-            showcaseBody.portfolio = JSON.parse(rawPortfolio);
-          }
-          if (showcaseBody.resume || showcaseBody.portfolio) {
+          if (rawPortfolio) {
             await fetch(`${CRM_BASE_URL}/lms/public-showcase/${encodeURIComponent(cleanId)}/`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(showcaseBody),
+              body: JSON.stringify({ studentName, portfolio: JSON.parse(rawPortfolio) }),
             });
           }
         } catch (syncErr) {
-          console.warn("Could not sync LMS resume/portfolio snapshot:", syncErr);
+          console.warn("Could not sync LMS portfolio snapshot:", syncErr);
         }
       }
 
@@ -391,7 +436,7 @@ export const PlacementPage = () => {
           studentEmail,
           studentPhone,
           batchName: studentCourse,
-          resumeLink: resumeLinkInput.trim(),
+          resumeLink: finalResumeUrl,
           portfolioLink: portfolioLinkInput.trim() || "",
           coverNote: coverNoteInput.trim() || "",
         }),
@@ -847,6 +892,29 @@ export const PlacementPage = () => {
             </div>
           )}
 
+          {/* Hidden Off-Screen Resume Renderer for PDF Generation */}
+          {applyModalJob && includeLmsResume && (
+            <div
+              ref={resumeCaptureRef}
+              aria-hidden="true"
+              style={{
+                position: "fixed",
+                left: "-12000px",
+                top: 0,
+                width: "794px",
+                background: "#ffffff",
+                pointerEvents: "none",
+                zIndex: -1,
+              }}
+            >
+              <ResumePreview
+                data={lmsResumeSnapshot.data}
+                templateId={lmsResumeSnapshot.templateId}
+                theme={lmsResumeSnapshot.theme}
+              />
+            </div>
+          )}
+
           {/* 4. APPLY FOR OPENING MODAL */}
           {applyModalJob && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
@@ -909,25 +977,15 @@ export const PlacementPage = () => {
                     </div>
                   </div>
 
-                  {/* Resume URL Field */}
+                  {/* Resume PDF / URL Field */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                        Resume / CV URL *
+                        Resume / CV *
                       </label>
                       <button
                         type="button"
-                        onClick={() => {
-                          const next = !includeLmsResume;
-                          setIncludeLmsResume(next);
-                          if (next) {
-                            setResumeLinkInput(
-                              `${window.location.origin}/resume-live?student_id=${encodeURIComponent(cleanId)}`
-                            );
-                          } else {
-                            setResumeLinkInput(localStorage.getItem("om_lms_student_resume_url") || "");
-                          }
-                        }}
+                        onClick={() => setIncludeLmsResume((prev) => !prev)}
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
                           includeLmsResume
                             ? "bg-[#003873] text-white border-[#003873]"
@@ -935,22 +993,31 @@ export const PlacementPage = () => {
                         }`}
                       >
                         <Check size={11} />
-                        <span>{includeLmsResume ? "Using LMS Resume" : "Use LMS Resume"}</span>
+                        <span>{includeLmsResume ? "Attaching LMS Resume PDF" : "Use LMS Resume PDF"}</span>
                       </button>
                     </div>
-                    <input
-                      type="url"
-                      required
-                      readOnly={includeLmsResume}
-                      placeholder="https://drive.google.com/file/d/..."
-                      value={resumeLinkInput}
-                      onChange={(e) => setResumeLinkInput(e.target.value)}
-                      className={`w-full px-3 py-2 rounded-xl text-xs border text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873] ${
-                        includeLmsResume
-                          ? "bg-blue-50/70 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 font-semibold"
-                          : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
-                      }`}
-                    />
+                    {includeLmsResume ? (
+                      <div className="w-full px-3 py-2.5 rounded-xl text-xs border bg-blue-50/80 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <FileText size={14} className="text-[#003873] dark:text-sky-400 shrink-0" />
+                          <span className="font-bold text-[#003873] dark:text-sky-300 truncate">
+                            {(studentName || "Student").replace(/[^a-zA-Z0-9_-]+/g, "_")}_Resume.pdf
+                          </span>
+                        </div>
+                        <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
+                          Auto-PDF Attached
+                        </span>
+                      </div>
+                    ) : (
+                      <input
+                        type="url"
+                        required
+                        placeholder="https://drive.google.com/file/d/..."
+                        value={resumeLinkInput}
+                        onChange={(e) => setResumeLinkInput(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl text-xs border bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873]"
+                      />
+                    )}
                   </div>
 
                   {/* Portfolio URL Field */}
