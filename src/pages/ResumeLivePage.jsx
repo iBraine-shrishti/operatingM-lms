@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useLayoutEffect } from "react";
 import { ResumePreview } from "../components/resume/ResumePreview";
 import { createInitialResumeData } from "../components/resume/resumeData";
 import { getThemeById } from "../components/resume/ResumeThemes";
@@ -20,6 +20,19 @@ export const ResumeLivePage = () => {
     () => localStorage.getItem("om_lms_resume_theme") || "om-navy"
   );
   const [loading, setLoading] = useState(false);
+
+  // Force crisp light mode on public recruiter resume view
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const hadDark = root.classList.contains("dark");
+    const prevScheme = root.style.colorScheme;
+    root.classList.remove("dark");
+    root.style.colorScheme = "light";
+    return () => {
+      if (hadDark) root.classList.add("dark");
+      root.style.colorScheme = prevScheme;
+    };
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

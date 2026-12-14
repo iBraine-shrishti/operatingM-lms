@@ -57,8 +57,8 @@ export const ThemeProvider = ({ children }) => {
       const stored = localStorage.getItem(THEME_STORAGE_KEY);
       if (stored === "light" || stored === "dark") return stored;
     } catch (e) {}
-    // Default to dark theme as requested
-    return "dark";
+    // Default to light theme
+    return "light";
   });
 
   // Apply theme immediately to DOM on mount before first paint
