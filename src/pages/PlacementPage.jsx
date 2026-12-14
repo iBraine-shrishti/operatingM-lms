@@ -1003,12 +1003,55 @@ export const PlacementPage = () => {
                 <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
                   {/* Section 1: Role Overview */}
                   <div>
-                    <h3 className="text-xs font-black uppercase tracking-wider text-[#003873] dark:text-sky-400 mb-2 flex items-center gap-1.5">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-[#003873] dark:text-sky-400 mb-2.5 flex items-center gap-1.5">
                       <Info size={14} /> Role Overview & About Organization
                     </h3>
-                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-normal bg-slate-50 dark:bg-slate-850 p-4 rounded-xl border border-slate-100 dark:border-slate-800 whitespace-pre-line">
-                      {selectedJobDetails.jobDescription || "No job description provided."}
-                    </p>
+                    <div className="bg-slate-50/90 dark:bg-slate-900/60 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                      {(() => {
+                        const raw = (selectedJobDetails.jobDescription || "No job description provided.").trim();
+                        const lines = raw.split(/\r?\n/);
+                        return lines.map((line, idx) => {
+                          const t = line.trim();
+                          if (!t) {
+                            return <div key={idx} className="h-2" />;
+                          }
+                          if (/^[*•-]\s+/.test(t)) {
+                            const content = t.replace(/^[*•-]\s+/, "");
+                            return (
+                              <div key={idx} className="flex items-start gap-2.5 pl-1 py-0.5 text-[13.5px] leading-relaxed text-slate-700 dark:text-slate-300">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#003873] dark:bg-sky-400 mt-2 shrink-0" />
+                                <span>{content}</span>
+                              </div>
+                            );
+                          }
+                          const kvMatch = t.match(/^([A-Za-z][A-Za-z0-9\s/&.-]{1,28}):-?\s+(.+)$/);
+                          if (kvMatch) {
+                            return (
+                              <p key={idx} className="text-[13.5px] leading-relaxed text-slate-700 dark:text-slate-300">
+                                <span className="font-bold text-slate-900 dark:text-white">{kvMatch[1]}:</span>{" "}
+                                <span>{kvMatch[2]}</span>
+                              </p>
+                            );
+                          }
+                          const isHeading =
+                            t.length <= 55 &&
+                            !/[.?!]$/.test(t) &&
+                            (t === t.toUpperCase() || /^(About|Key |Required |What |Responsibilities|Qualifications|Skills|Overview|Benefits|Perks|Hiring)/i.test(t));
+                          if (isHeading) {
+                            return (
+                              <h4 key={idx} className="text-[14px] font-extrabold text-slate-900 dark:text-white tracking-tight pt-1.5 pb-0.5">
+                                {t}
+                              </h4>
+                            );
+                          }
+                          return (
+                            <p key={idx} className="text-[13.5px] leading-[1.7] text-slate-600 dark:text-slate-300">
+                              {t}
+                            </p>
+                          );
+                        });
+                      })()}
+                    </div>
                   </div>
 
                   {/* Section 2: Key Responsibilities */}
