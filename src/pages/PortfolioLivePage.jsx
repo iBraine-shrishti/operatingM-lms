@@ -8,6 +8,7 @@ import {
 } from "../components/portfolio/portfolioThemes";
 import { Copy, Check, Mail } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { CRM_BASE_URL } from "../services/crmService";
 
 export const PortfolioLivePage = () => {
   const { currentUser, crmProfile, crmBatch } = useAuth();
@@ -122,6 +123,23 @@ export const PortfolioLivePage = () => {
 
   const [copied, setCopied] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sid = params.get("student_id");
+    if (!sid) return;
+    let mounted = true;
+    fetch(`${CRM_BASE_URL}/lms/public-showcase/${encodeURIComponent(sid)}/`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!mounted || !data?.success || !data.portfolio) return;
+        setPortfolioData((prev) => ({ ...prev, ...data.portfolio }));
+      })
+      .catch((err) => console.warn("Could not load public LMS portfolio:", err));
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Cross-tab real-time sync with localStorage
   useEffect(() => {

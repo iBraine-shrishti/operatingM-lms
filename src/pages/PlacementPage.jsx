@@ -239,6 +239,10 @@ export const PlacementPage = () => {
   const [applyModalJob, setApplyModalJob] = useState(null);
   const [resumeLinkInput, setResumeLinkInput] = useState("");
   const [portfolioLinkInput, setPortfolioLinkInput] = useState("");
+  const [includeLmsResume, setIncludeLmsResume] = useState(false);
+  const [includeLmsPortfolio, setIncludeLmsPortfolio] = useState(false);
+  const [customUrl1Input, setCustomUrl1Input] = useState("");
+  const [customUrl2Input, setCustomUrl2Input] = useState("");
   const [coverNoteInput, setCoverNoteInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -320,11 +324,23 @@ export const PlacementPage = () => {
   // Open Apply Modal
   const handleOpenApplyModal = (job) => {
     setApplyModalJob(job);
-    // Pre-fill links if available from resume/portfolio builders
+    const hasLmsResume = Boolean(localStorage.getItem("om_lms_resume_data"));
+    const sidKey = crmProfile?.id || studentUser?.id || "default";
+    const hasLmsPortfolio = Boolean(
+      localStorage.getItem(`om_lms_portfolio_data_${sidKey}`) ||
+        localStorage.getItem("om_lms_portfolio_data")
+    );
+    const lmsResumeUrl = `${window.location.origin}/resume-live?student_id=${encodeURIComponent(cleanId)}`;
+    const lmsPortfolioUrl = `${window.location.origin}/portfolio-live?student_id=${encodeURIComponent(cleanId)}`;
     const cachedResume = localStorage.getItem("om_lms_student_resume_url") || "";
     const cachedPortfolio = localStorage.getItem("om_lms_student_portfolio_url") || "";
-    setResumeLinkInput(cachedResume);
-    setPortfolioLinkInput(cachedPortfolio);
+
+    setIncludeLmsResume(hasLmsResume);
+    setIncludeLmsPortfolio(hasLmsPortfolio);
+    setResumeLinkInput(hasLmsResume ? lmsResumeUrl : cachedResume);
+    setPortfolioLinkInput(hasLmsPortfolio ? lmsPortfolioUrl : cachedPortfolio);
+    setCustomUrl1Input("");
+    setCustomUrl2Input("");
     setCoverNoteInput("");
   };
 
@@ -334,12 +350,41 @@ export const PlacementPage = () => {
     if (!applyModalJob) return;
 
     if (!resumeLinkInput.trim()) {
-      alert("Please provide your verified Resume URL (e.g. Google Drive, LinkedIn, or PDF link).");
+      alert("Please include your LMS Resume or provide a verified Resume URL.");
       return;
     }
 
     setIsSubmitting(true);
     try {
+      if (includeLmsResume || includeLmsPortfolio) {
+        try {
+          const sidKey = crmProfile?.id || studentUser?.id || "default";
+          const rawResume = localStorage.getItem("om_lms_resume_data");
+          const rawPortfolio =
+            localStorage.getItem(`om_lms_portfolio_data_${sidKey}`) ||
+            localStorage.getItem("om_lms_portfolio_data");
+          const showcaseBody = { studentName };
+          if (includeLmsResume && rawResume) {
+            const parsedR = JSON.parse(rawResume);
+            parsedR._templateId = localStorage.getItem("om_lms_resume_template") || "modern-executive";
+            parsedR._themeId = localStorage.getItem("om_lms_resume_theme") || "om-navy";
+            showcaseBody.resume = parsedR;
+          }
+          if (includeLmsPortfolio && rawPortfolio) {
+            showcaseBody.portfolio = JSON.parse(rawPortfolio);
+          }
+          if (showcaseBody.resume || showcaseBody.portfolio) {
+            await fetch(`${CRM_BASE_URL}/lms/public-showcase/${encodeURIComponent(cleanId)}/`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(showcaseBody),
+            });
+          }
+        } catch (syncErr) {
+          console.warn("Could not sync LMS resume/portfolio snapshot:", syncErr);
+        }
+      }
+
       const resp = await fetch(`${CRM_BASE_URL}/lms/jobs/${applyModalJob.id}/apply/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -352,6 +397,8 @@ export const PlacementPage = () => {
           batchName: studentCourse,
           resumeLink: resumeLinkInput.trim(),
           portfolioLink: portfolioLinkInput.trim() || "",
+          customUrl1: customUrl1Input.trim() || "",
+          customUrl2: customUrl2Input.trim() || "",
           coverNote: coverNoteInput.trim() || "",
         }),
       });
@@ -869,38 +916,118 @@ export const PlacementPage = () => {
                   </div>
 
                   {/* Resume URL Field */}
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-                      <span>Resume / CV URL *</span>
-                      <span className="text-[10px] text-blue-600 dark:text-blue-400 font-normal">
-                        Google Drive / LinkedIn / Cloud link
-                      </span>
-                    </label>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        Resume / CV URL *
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !includeLmsResume;
+                          setIncludeLmsResume(next);
+                          if (next) {
+                            setResumeLinkInput(
+                              `${window.location.origin}/resume-live?student_id=${encodeURIComponent(cleanId)}`
+                            );
+                          } else {
+                            setResumeLinkInput(localStorage.getItem("om_lms_student_resume_url") || "");
+                          }
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                          includeLmsResume
+                            ? "bg-[#003873] text-white border-[#003873]"
+                            : "bg-blue-50 text-[#003873] border-blue-200 hover:bg-blue-100"
+                        }`}
+                      >
+                        <Check size={11} />
+                        <span>{includeLmsResume ? "Using LMS Resume" : "Use LMS Resume"}</span>
+                      </button>
+                    </div>
                     <input
                       type="url"
                       required
+                      readOnly={includeLmsResume}
                       placeholder="https://drive.google.com/file/d/..."
                       value={resumeLinkInput}
                       onChange={(e) => setResumeLinkInput(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873]"
+                      className={`w-full px-3 py-2 rounded-xl text-xs border text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873] ${
+                        includeLmsResume
+                          ? "bg-blue-50/70 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 font-semibold"
+                          : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
+                      }`}
                     />
                   </div>
 
                   {/* Portfolio URL Field */}
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-                      <span>Portfolio / Project URL (Optional)</span>
-                      <span className="text-[10px] text-slate-400 font-normal">
-                        GitHub / Behance / Live site
-                      </span>
-                    </label>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        Portfolio / Project URL (Optional)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !includeLmsPortfolio;
+                          setIncludeLmsPortfolio(next);
+                          if (next) {
+                            setPortfolioLinkInput(
+                              `${window.location.origin}/portfolio-live?student_id=${encodeURIComponent(cleanId)}`
+                            );
+                          } else {
+                            setPortfolioLinkInput(localStorage.getItem("om_lms_student_portfolio_url") || "");
+                          }
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                          includeLmsPortfolio
+                            ? "bg-[#003873] text-white border-[#003873]"
+                            : "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100"
+                        }`}
+                      >
+                        <Check size={11} />
+                        <span>{includeLmsPortfolio ? "Using LMS Portfolio" : "Use LMS Portfolio"}</span>
+                      </button>
+                    </div>
                     <input
                       type="url"
+                      readOnly={includeLmsPortfolio}
                       placeholder="https://myportfolio.com or https://behance.net/..."
                       value={portfolioLinkInput}
                       onChange={(e) => setPortfolioLinkInput(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873]"
+                      className={`w-full px-3 py-2 rounded-xl text-xs border text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873] ${
+                        includeLmsPortfolio
+                          ? "bg-purple-50/70 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800 font-semibold"
+                          : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
+                      }`}
                     />
+                  </div>
+
+                  {/* 2 Custom URLs (Optional) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
+                        Custom URL 1 (Optional)
+                      </label>
+                      <input
+                        type="url"
+                        placeholder="https://linkedin.com/in/..."
+                        value={customUrl1Input}
+                        onChange={(e) => setCustomUrl1Input(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
+                        Custom URL 2 (Optional)
+                      </label>
+                      <input
+                        type="url"
+                        placeholder="https://behance.net/... or Drive link"
+                        value={customUrl2Input}
+                        onChange={(e) => setCustomUrl2Input(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873]"
+                      />
+                    </div>
                   </div>
 
                   {/* Cover Note / Message to Employer */}

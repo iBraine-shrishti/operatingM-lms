@@ -29,7 +29,17 @@ export const ResumeBuilderPage = () => {
   const [resumeData, setResumeData] = useState(() => {
     try {
       const saved = localStorage.getItem("om_lms_resume_data");
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          ...parsed,
+          footerInfo: {
+            showPageNumber: true,
+            ...(parsed.footerInfo || {}),
+            showLogo: parsed.footerInfo?.showLogo ?? true,
+          },
+        };
+      }
     } catch (e) {
       console.warn("Failed to read saved resume:", e);
     }

@@ -22,6 +22,7 @@ import { CertificateVerificationPage } from "./pages/CertificateVerificationPage
 import { OfficialExamPage } from "./pages/OfficialExamPage.jsx";
 import { GrievancePage } from "./pages/GrievancePage.jsx";
 import { ResumeBuilderPage } from "./pages/ResumeBuilderPage.jsx";
+import { ResumeLivePage } from "./pages/ResumeLivePage.jsx";
 import { PortfolioBuilderPage } from "./pages/PortfolioBuilderPage.jsx";
 import { PortfolioLivePage } from "./pages/PortfolioLivePage.jsx";
 import { SeoToolsPage } from "./pages/SeoToolsPage.jsx";
@@ -70,9 +71,10 @@ function AppRoutes() {
         element={<CertificateVerificationPage />}
       />
 
-      {/* Public Standalone Portfolio Live Preview */}
+      {/* Public Standalone Portfolio & Resume Live Previews */}
       <Route path="/portfolio-live" element={<PortfolioLivePage />} />
       <Route path="/portfolio/preview" element={<PortfolioLivePage />} />
+      <Route path="/resume-live" element={<ResumeLivePage />} />
 
       {/* Student App Shell Layout (Protected - requires login) */}
       <Route element={<ProtectedAppLayout />}>
