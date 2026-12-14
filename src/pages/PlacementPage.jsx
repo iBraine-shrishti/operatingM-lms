@@ -753,7 +753,7 @@ export const PlacementPage = () => {
               ) : (
                 <div className="space-y-3">
                   {myApplications.map((app) => {
-                    const foundJob = allApprovedJobs.find((j) => j.id === app.jobId) || {
+                    const foundJob = (remoteJobs || []).find((j) => j.id === app.jobId) || {
                       id: app.jobId,
                       positionTitle: app.jobTitle,
                       companyName: app.companyName,
