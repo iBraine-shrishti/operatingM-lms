@@ -1006,30 +1006,9 @@ export const PlacementPage = () => {
                     <h3 className="text-xs font-black uppercase tracking-wider text-[#003873] dark:text-sky-400 mb-2 flex items-center gap-1.5">
                       <Info size={14} /> Role Overview & About Organization
                     </h3>
-                    <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-normal bg-slate-50 dark:bg-slate-850 p-4 rounded-xl border border-slate-100 dark:border-slate-800 space-y-2.5">
-                      {(() => {
-                        const raw = (selectedJobDetails.jobDescription || "No job description provided.").trim();
-                        const segments = raw
-                          .split(/\s+\*\s+|\r?\n+/)
-                          .map((s) => s.trim())
-                          .filter(Boolean);
-                        if (segments.length <= 1) {
-                          return <p className="whitespace-pre-line">{raw}</p>;
-                        }
-                        return segments.map((seg, idx) =>
-                          idx === 0 ? (
-                            <p key={idx} className="leading-relaxed">
-                              {seg}
-                            </p>
-                          ) : (
-                            <div key={idx} className="flex items-start gap-2 text-xs sm:text-[13px]">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#003873] dark:bg-sky-400 mt-2 shrink-0" />
-                              <span className="leading-relaxed">{seg}</span>
-                            </div>
-                          )
-                        );
-                      })()}
-                    </div>
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-normal bg-slate-50 dark:bg-slate-850 p-4 rounded-xl border border-slate-100 dark:border-slate-800 whitespace-pre-line">
+                      {selectedJobDetails.jobDescription || "No job description provided."}
+                    </p>
                   </div>
 
                   {/* Section 2: Key Responsibilities */}
