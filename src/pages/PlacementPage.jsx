@@ -241,8 +241,6 @@ export const PlacementPage = () => {
   const [portfolioLinkInput, setPortfolioLinkInput] = useState("");
   const [includeLmsResume, setIncludeLmsResume] = useState(false);
   const [includeLmsPortfolio, setIncludeLmsPortfolio] = useState(false);
-  const [customUrl1Input, setCustomUrl1Input] = useState("");
-  const [customUrl2Input, setCustomUrl2Input] = useState("");
   const [coverNoteInput, setCoverNoteInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -339,8 +337,6 @@ export const PlacementPage = () => {
     setIncludeLmsPortfolio(hasLmsPortfolio);
     setResumeLinkInput(hasLmsResume ? lmsResumeUrl : cachedResume);
     setPortfolioLinkInput(hasLmsPortfolio ? lmsPortfolioUrl : cachedPortfolio);
-    setCustomUrl1Input("");
-    setCustomUrl2Input("");
     setCoverNoteInput("");
   };
 
@@ -397,8 +393,6 @@ export const PlacementPage = () => {
           batchName: studentCourse,
           resumeLink: resumeLinkInput.trim(),
           portfolioLink: portfolioLinkInput.trim() || "",
-          customUrl1: customUrl1Input.trim() || "",
-          customUrl2: customUrl2Input.trim() || "",
           coverNote: coverNoteInput.trim() || "",
         }),
       });
@@ -1000,34 +994,6 @@ export const PlacementPage = () => {
                           : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
                       }`}
                     />
-                  </div>
-
-                  {/* 2 Custom URLs (Optional) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
-                        Custom URL 1 (Optional)
-                      </label>
-                      <input
-                        type="url"
-                        placeholder="https://linkedin.com/in/..."
-                        value={customUrl1Input}
-                        onChange={(e) => setCustomUrl1Input(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873]"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
-                        Custom URL 2 (Optional)
-                      </label>
-                      <input
-                        type="url"
-                        placeholder="https://behance.net/... or Drive link"
-                        value={customUrl2Input}
-                        onChange={(e) => setCustomUrl2Input(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#003873]"
-                      />
-                    </div>
                   </div>
 
                   {/* Cover Note / Message to Employer */}
