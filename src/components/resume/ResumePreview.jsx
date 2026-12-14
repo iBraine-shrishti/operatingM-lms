@@ -5,8 +5,10 @@ import { CreativeMarketerTemplate } from "./templates/CreativeMarketerTemplate";
 import { ClassicATSTemplate } from "./templates/ClassicATSTemplate";
 import { DualArchCreativeTemplate } from "./templates/DualArchCreativeTemplate";
 import { FileText, CheckCircle2, AlertCircle, Sparkles } from "lucide-react";
+import { ResumeReadOnlyContext } from "./EditableHeading";
 
-export const ResumePreview = ({ data, templateId, theme, onChange }) => {
+export const ResumePreview = ({ data, templateId, theme, onChange, readOnly }) => {
+  const isReadOnly = readOnly ?? !onChange;
   const docRef = useRef(null);
   const page1SheetRef = useRef(null);
   const [docHeight, setDocHeight] = useState(1120);
@@ -128,8 +130,10 @@ export const ResumePreview = ({ data, templateId, theme, onChange }) => {
   };
 
   return (
+    <ResumeReadOnlyContext.Provider value={isReadOnly}>
     <div className="resume-preview-wrapper w-full flex flex-col items-center py-2 print:p-0 print:m-0 print:min-h-0 print:h-auto print:block">
       {/* TOOLBAR: A4 PAGINATION STATUS & SMART CONTROLS */}
+      {!isReadOnly && (
       <div className="resume-hide-on-print print:hidden w-full max-w-[820px] mb-3 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
           <FileText size={15} className="text-[#003873] dark:text-sky-400 shrink-0" />
@@ -203,6 +207,7 @@ export const ResumePreview = ({ data, templateId, theme, onChange }) => {
           </button>
         </div>
       </div>
+      )}
 
       {/* A4 DOCUMENT ROOT CONTAINER */}
       <div
@@ -254,6 +259,7 @@ export const ResumePreview = ({ data, templateId, theme, onChange }) => {
         )}
       </div>
     </div>
+    </ResumeReadOnlyContext.Provider>
   );
 };
 

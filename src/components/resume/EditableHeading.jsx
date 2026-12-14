@@ -1,4 +1,6 @@
-import React from "react";
+import React, { createContext, useContext } from "react";
+
+export const ResumeReadOnlyContext = createContext(false);
 
 export const EditableHeading = ({
   value,
@@ -8,7 +10,16 @@ export const EditableHeading = ({
   style = {},
   tag: Tag = "h2",
 }) => {
+  const isReadOnly = useContext(ResumeReadOnlyContext);
   const text = value || fallback;
+
+  if (isReadOnly) {
+    return (
+      <Tag className={className} style={style}>
+        {text}
+      </Tag>
+    );
+  }
 
   return (
     <Tag

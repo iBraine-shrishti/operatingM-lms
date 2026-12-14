@@ -91,6 +91,7 @@ export const ResumeLivePage = () => {
           data={resumeData}
           templateId={templateId}
           theme={activeTheme}
+          readOnly
         />
       </div>
     </div>
