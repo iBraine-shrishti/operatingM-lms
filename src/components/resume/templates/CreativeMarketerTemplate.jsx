@@ -16,6 +16,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { EditableHeading } from "../EditableHeading";
+import { InstitutionWithLogo } from "../InstitutionWithLogo";
 import { ResumeFooter } from "../ResumeFooter";
 import { formatUrl } from "../resumeData";
 
@@ -561,8 +562,10 @@ export const CreativeMarketerTemplate = ({
                 <div className="font-bold text-slate-900 leading-snug">
                   {edu.degree}
                 </div>
-                <div className="text-slate-600 font-medium text-[10.5px] print:text-[9.5px]">
-                  {edu.institution} {edu.year && `• ${edu.year}`} {edu.score && `• ${edu.score}`}
+                <div className="text-slate-600 font-medium text-[10.5px] print:text-[9.5px] flex items-center gap-1 flex-wrap">
+                  <InstitutionWithLogo institution={edu.institution} />
+                  {edu.year && <span>• {edu.year}</span>}
+                  {edu.score && <span>• {edu.score}</span>}
                 </div>
               </div>
             ))}

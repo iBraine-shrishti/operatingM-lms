@@ -1,6 +1,7 @@
 import React from "react";
 import { ExternalLink } from "lucide-react";
 import { EditableHeading } from "../EditableHeading";
+import { InstitutionWithLogo } from "../InstitutionWithLogo";
 import { ResumeFooter } from "../ResumeFooter";
 import { formatUrl } from "../resumeData";
 
@@ -360,7 +361,7 @@ export const ClassicATSTemplate = ({
                 </span>
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between text-[10.5px] print:text-[9.5px] text-slate-600">
-                <span>{edu.institution}</span>
+                <InstitutionWithLogo institution={edu.institution} />
                 {edu.score && (
                   <span
                     className="font-bold"

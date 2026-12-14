@@ -10,6 +10,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { EditableHeading } from "../EditableHeading";
+import { InstitutionWithLogo } from "../InstitutionWithLogo";
 import { ResumeFooter } from "../ResumeFooter";
 import { formatUrl } from "../resumeData";
 
@@ -260,7 +261,7 @@ export const DualArchCreativeTemplate = ({
                   {edu.degree}
                 </div>
                 <div className="text-white/85 text-[10.5px] font-medium">
-                  {edu.institution}
+                  <InstitutionWithLogo institution={edu.institution} darkBg />
                 </div>
                 <div className="text-white/60 text-[10px]">{edu.year}</div>
               </div>

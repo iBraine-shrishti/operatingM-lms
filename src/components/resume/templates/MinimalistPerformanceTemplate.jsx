@@ -16,6 +16,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { EditableHeading } from "../EditableHeading";
+import { InstitutionWithLogo } from "../InstitutionWithLogo";
 import { ResumeFooter } from "../ResumeFooter";
 import { formatUrl } from "../resumeData";
 
@@ -441,7 +442,7 @@ export const MinimalistPerformanceTemplate = ({
                 {edu.degree}
               </div>
               <div className="text-slate-600 font-medium text-[10.5px] print:text-[9.5px]">
-                {edu.institution}
+                <InstitutionWithLogo institution={edu.institution} />
               </div>
               <div className="flex items-center justify-between text-[10px] print:text-[9px] pt-0.5">
                 <span className="text-slate-500">{edu.year}</span>

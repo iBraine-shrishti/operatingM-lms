@@ -15,6 +15,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { EditableHeading } from "../EditableHeading";
+import { InstitutionWithLogo } from "../InstitutionWithLogo";
 import { ResumeFooter } from "../ResumeFooter";
 import { formatUrl } from "../resumeData";
 
@@ -290,7 +291,7 @@ export const ModernExecutiveTemplate = ({
                 {edu.degree}
               </div>
               <div className="text-slate-600 font-medium">
-                {edu.institution}
+                <InstitutionWithLogo institution={edu.institution} />
               </div>
               <div className="flex items-center justify-between text-[10.5px] print:text-[9.5px] pt-0.5">
                 <span className="text-slate-500">{edu.year}</span>
