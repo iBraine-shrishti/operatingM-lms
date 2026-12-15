@@ -79,8 +79,24 @@ export const KeywordResearchTool = () => {
   };
 
   const handleExportCsv = () => {
-    const csv = ["Keyword", ...filteredKeywords.map((k) => `"${k.replace(/"/g, '""')}"`)].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const getIntent = (kw) => {
+      const lower = kw.toLowerCase();
+      if (/^(how|what|why|when|where|which|who|can|is|are)\b/i.test(lower)) return "Question";
+      if (/\b(best|top|course|training|agency|service|tool|price|cost|review|buy)\b/i.test(lower)) return "Commercial";
+      if (lower.split(/\s+/).length >= 4) return "Long-Tail";
+      return "Informational";
+    };
+
+    const headers = ["#", "Keyword", "Word Count", "Intent"];
+    const rows = filteredKeywords.map((k, idx) => [
+      idx + 1,
+      `"${k.replace(/"/g, '""')}"`,
+      k.trim().split(/\s+/).length,
+      getIntent(k),
+    ]);
+
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
