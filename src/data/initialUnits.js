@@ -7,7 +7,7 @@ export const INITIAL_UNITS = [
     duration: "22:15",
     videoUrl:
       "https://pub-e12f5dbd15e94f87bcde01ce90c0043e.r2.dev/SEO/Basics%20SEO/SEO-Basics-Explained-Video1.mp4",
-    isCompleted: true,
+    isCompleted: false,
     isLocked: false,
     type: "video",
     description:
@@ -21,7 +21,7 @@ export const INITIAL_UNITS = [
     duration: "22:15",
     videoUrl:
       "https://pub-e12f5dbd15e94f87bcde01ce90c0043e.r2.dev/SEO/Basics%20SEO/Understanding-SEO-Practices-Video-2.mp4",
-    isCompleted: true,
+    isCompleted: false,
     isLocked: false,
     type: "video",
     description:
@@ -483,7 +483,7 @@ export const INITIAL_UNITS = [
     duration: "22:15",
     videoUrl:
       "https://pub-e12f5dbd15e94f87bcde01ce90c0043e.r2.dev/Social%20Media%20Marketing/Facebook%20%26%20Instagram%20Paid%20Marketing/Marketing-on-Facebook-and-Instagram.mp4",
-    isCompleted: true,
+    isCompleted: false,
     isLocked: false,
     type: "video",
     description:
@@ -497,7 +497,7 @@ export const INITIAL_UNITS = [
     duration: "22:15",
     videoUrl:
       "https://pub-e12f5dbd15e94f87bcde01ce90c0043e.r2.dev/Social%20Media%20Marketing/Facebook%20%26%20Instagram%20Paid%20Marketing/Maximizing-Organic-Growth-on-Facebook-and-Instagram-for-Your-Business.mp4",
-    isCompleted: true,
+    isCompleted: false,
     isLocked: false,
     type: "video",
     description:
@@ -623,7 +623,7 @@ export const INITIAL_UNITS = [
     duration: "22:15",
     videoUrl:
       "https://pub-e12f5dbd15e94f87bcde01ce90c0043e.r2.dev/Advanced%20Topics/Affiliate%20Marketing/Affiliate-Marketing.mp4",
-    isCompleted: true,
+    isCompleted: false,
     isLocked: false,
     type: "video",
     description:
@@ -637,7 +637,7 @@ export const INITIAL_UNITS = [
     duration: "22:15",
     videoUrl:
       "https://pub-e12f5dbd15e94f87bcde01ce90c0043e.r2.dev/Advanced%20Topics/Content%20Marketing/Content-Marketing-.mp4",
-    isCompleted: true,
+    isCompleted: false,
     isLocked: false,
     type: "video",
     description:
@@ -651,7 +651,7 @@ export const INITIAL_UNITS = [
     duration: "22:15",
     videoUrl:
       "https://pub-e12f5dbd15e94f87bcde01ce90c0043e.r2.dev/Advanced%20Topics/Digital%20Marketing%20Freelancing/Freelancing-in-Digital-Marketing-%F0%9F%9A%80.mp4",
-    isCompleted: true,
+    isCompleted: false,
     isLocked: false,
     type: "video",
     description:
