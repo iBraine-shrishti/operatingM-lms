@@ -4,6 +4,17 @@ import { StudentPageHeader } from "../components/student/StudentPageHeader";
 import { CaseConverterTool } from "../components/seo-tools/CaseConverterTool";
 import { ImageToPdfTool } from "../components/seo-tools/ImageToPdfTool";
 import { MetaLengthCheckerTool } from "../components/seo-tools/MetaLengthCheckerTool";
+import { TodoListTool } from "../components/seo-tools/TodoListTool";
+import { RobotsTxtGeneratorTool } from "../components/seo-tools/RobotsTxtGeneratorTool";
+import { MetaTagsGeneratorTool } from "../components/seo-tools/MetaTagsGeneratorTool";
+import { SitemapCreatorTool } from "../components/seo-tools/SitemapCreatorTool";
+import { ImageCompressorTool } from "../components/seo-tools/ImageCompressorTool";
+import { ImageConverterTool } from "../components/seo-tools/ImageConverterTool";
+import { WebsiteSpeedCheckerTool } from "../components/seo-tools/WebsiteSpeedCheckerTool";
+import { MobileFriendlinessTool } from "../components/seo-tools/MobileFriendlinessTool";
+import { KeywordResearchTool } from "../components/seo-tools/KeywordResearchTool";
+import { WebsiteTrafficCheckerTool } from "../components/seo-tools/WebsiteTrafficCheckerTool";
+import { DomainAuthorityTool } from "../components/seo-tools/DomainAuthorityTool";
 import {
   Wrench,
   Type,
@@ -13,6 +24,17 @@ import {
   ArrowLeft,
   Sparkles,
   ExternalLink,
+  CheckSquare,
+  Bot,
+  Code2,
+  Network,
+  Minimize2,
+  RefreshCw,
+  Gauge,
+  Smartphone,
+  TrendingUp,
+  KeyRound,
+  ShieldCheck,
 } from "lucide-react";
 
 export const SeoToolsPage = () => {
@@ -59,6 +81,149 @@ export const SeoToolsPage = () => {
       features: ["Live Google SERP Snippet Preview", "Optimal Character Warnings", "Instant HTML Meta Tag Export"],
       component: <MetaLengthCheckerTool />,
     },
+    {
+      id: "todo-list",
+      title: "To-Do List & Daily Task Manager",
+      shortName: "Task Manager",
+      badge: "Productivity",
+      description:
+        "Organize daily study goals, assignments, and SEO tasks with priorities, categories, and due dates.",
+      iconBg: "bg-blue-500/10 text-blue-600 border-blue-500/20",
+      accentBg: "bg-blue-600",
+      icon: CheckSquare,
+      features: ["Priority & Category Tags", "Due Date Tracking", "Auto-Saved Locally"],
+      component: <TodoListTool />,
+    },
+    {
+      id: "robots-txt-creator",
+      title: "Robots.txt Creator",
+      shortName: "Robots.txt",
+      badge: "Technical SEO",
+      description:
+        "Generate valid robots.txt directives for search engine crawlers with presets and instant file download.",
+      iconBg: "bg-purple-500/10 text-purple-600 border-purple-500/20",
+      accentBg: "bg-purple-600",
+      icon: Bot,
+      features: ["Allow / Disallow Rules", "WordPress & Block Presets", "One-Click .txt Download"],
+      component: <RobotsTxtGeneratorTool />,
+    },
+    {
+      id: "meta-tags-generator",
+      title: "Meta Tags Generator",
+      shortName: "Meta Tags",
+      badge: "On-Page SEO",
+      description:
+        "Create complete SEO, Open Graph, and Twitter Card meta tags with a live Google SERP snippet preview.",
+      iconBg: "bg-cyan-500/10 text-cyan-600 border-cyan-500/20",
+      accentBg: "bg-cyan-600",
+      icon: Code2,
+      features: ["Open Graph & Twitter Cards", "Canonical & Robots Tags", "Copyable HTML Output"],
+      component: <MetaTagsGeneratorTool />,
+    },
+    {
+      id: "sitemap-creator",
+      title: "XML Sitemap Creator",
+      shortName: "Sitemap XML",
+      badge: "Technical SEO",
+      description:
+        "Build a clean, standards-compliant sitemap.xml file from your website URLs with frequency and priority.",
+      iconBg: "bg-indigo-500/10 text-indigo-600 border-indigo-500/20",
+      accentBg: "bg-indigo-600",
+      icon: Network,
+      features: ["Bulk URL Input", "Changefreq & Priority", "Downloadable sitemap.xml"],
+      component: <SitemapCreatorTool />,
+    },
+    {
+      id: "image-compressor",
+      title: "Image Compressor",
+      shortName: "Compressor",
+      badge: "Media Utility",
+      description:
+        "Reduce JPG, PNG, and WEBP image file sizes in your browser with adjustable quality and max width.",
+      iconBg: "bg-teal-500/10 text-teal-600 border-teal-500/20",
+      accentBg: "bg-teal-600",
+      icon: Minimize2,
+      features: ["Quality Slider (10–100%)", "Before & After Size Stats", "100% In-Browser Compression"],
+      component: <ImageCompressorTool />,
+    },
+    {
+      id: "image-converter",
+      title: "Image Converter",
+      shortName: "Converter",
+      badge: "Media Utility",
+      description:
+        "Convert images between PNG, JPG, and WEBP formats instantly with zero server uploads.",
+      iconBg: "bg-orange-500/10 text-orange-600 border-orange-500/20",
+      accentBg: "bg-orange-600",
+      icon: RefreshCw,
+      features: ["PNG / JPG / WEBP", "Instant Client-Side Conversion", "One-Click Download"],
+      component: <ImageConverterTool />,
+    },
+    {
+      id: "website-speed-checker",
+      title: "Website Speed Checker",
+      shortName: "Speed Checker",
+      badge: "Performance",
+      description:
+        "Analyze desktop and mobile page speed, Core Web Vitals, and Lighthouse scores using Google PageSpeed Insights.",
+      iconBg: "bg-sky-500/10 text-sky-600 border-sky-500/20",
+      accentBg: "bg-sky-600",
+      icon: Gauge,
+      features: ["Core Web Vitals (LCP, CLS, FCP)", "Mobile & Desktop Modes", "Google Lighthouse Scores"],
+      component: <WebsiteSpeedCheckerTool />,
+    },
+    {
+      id: "mobile-friendliness-test",
+      title: "Website Mobile Friendliness Test",
+      shortName: "Mobile Test",
+      badge: "Mobile SEO",
+      description:
+        "Test if a webpage is mobile-friendly by checking viewport setup, font legibility, tap targets, and mobile SEO.",
+      iconBg: "bg-lime-500/10 text-lime-600 border-lime-500/20",
+      accentBg: "bg-lime-600",
+      icon: Smartphone,
+      features: ["Viewport & Tap Target Audit", "Mobile Perf & SEO Score", "Google PageSpeed Powered"],
+      component: <MobileFriendlinessTool />,
+    },
+    {
+      id: "keyword-research",
+      title: "Keyword Research Tool",
+      shortName: "Keyword Research",
+      badge: "Keyword SEO",
+      description:
+        "Discover real-time Google Autocomplete keyword ideas and long-tail variations with one-click CSV export.",
+      iconBg: "bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/20",
+      accentBg: "bg-fuchsia-600",
+      icon: KeyRound,
+      features: ["Live Google Autocomplete", "Long-Tail Variations", "Copy All & CSV Export"],
+      component: <KeywordResearchTool />,
+    },
+    {
+      id: "website-traffic-checker",
+      title: "Website Traffic & Rank Checker",
+      shortName: "Traffic & Rank",
+      badge: "Domain Analytics",
+      description:
+        "Check global domain popularity rank and recent ranking history using the free Tranco Top-1M index.",
+      iconBg: "bg-violet-500/10 text-violet-600 border-violet-500/20",
+      accentBg: "bg-violet-600",
+      icon: TrendingUp,
+      features: ["Tranco Top-1M Global Rank", "Recent Rank History", "100% Free, No API Key"],
+      component: <WebsiteTrafficCheckerTool />,
+    },
+    {
+      id: "domain-authority-checker",
+      title: "Domain Authority & PageRank Checker",
+      shortName: "Domain Authority",
+      badge: "Authority SEO",
+      description:
+        "Check Open PageRank (0–10) and Global Domain Rank for up to 10 domains simultaneously.",
+      iconBg: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
+      accentBg: "bg-emerald-600",
+      icon: ShieldCheck,
+      features: ["Open PageRank (0–10)", "Bulk Check (Up to 10 Domains)", "Global Domain Rank"],
+      component: <DomainAuthorityTool />,
+    },
   ];
 
   const activeTool = tools.find((t) => t.id === activeToolId);
@@ -81,12 +246,12 @@ export const SeoToolsPage = () => {
         <StudentPageHeader
           icon={Wrench}
           category="DIGITAL MARKETING SUITE"
-          badgeText="3 Tools Available"
+          badgeText="14 Tools Available"
           title="SEO & Utility Tools"
-          description="Professional utilities built for Operating Media digital marketing students. Format text cases, convert images to presentation-ready PDFs, and test Google search snippets in real time."
+          description="Professional utilities built for Operating Media digital marketing students. Format text cases, compress & convert images, manage daily tasks, and run live SEO & speed audits."
           metrics={[
             {
-              value: "3 Tools",
+              value: "14 Tools",
               label: "Productivity",
               dotColor: "bg-blue-600",
             },
@@ -120,28 +285,9 @@ export const SeoToolsPage = () => {
             </span>
           </div>
 
-          {/* Quick tool switcher pills */}
-          <div className="flex items-center gap-1.5">
-            <div className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
-              {tools.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => handleOpenTool(t.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    t.id === activeTool.id
-                      ? "bg-white dark:bg-[#0b1329] text-[#003873] dark:text-sky-400 shadow-2xs"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  {t.shortName}
-                </button>
-              ))}
-            </div>
-
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-[#f58220] text-[11px] font-bold border border-amber-200/60 dark:border-amber-800/40">
-              <Sparkles size={11} />
-              <span>{activeTool.badge}</span>
-            </div>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-[#f58220] text-[11px] font-bold border border-amber-200/60 dark:border-amber-800/40">
+            <Sparkles size={11} />
+            <span>{activeTool.badge}</span>
           </div>
         </div>
       )}
