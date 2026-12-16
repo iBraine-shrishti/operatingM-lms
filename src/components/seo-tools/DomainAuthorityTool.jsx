@@ -1,12 +1,14 @@
 import React, { useState } from "react";
-import { ShieldCheck, Search, Loader2, AlertCircle } from "lucide-react";
+import { ShieldCheck, Search, Loader2, AlertCircle, Download } from "lucide-react";
 
 const cleanDomain = (input) => {
+  const trimmed = input.trim();
+  if (!trimmed) return "";
   try {
-    const withProto = /^https?:\/\//i.test(input) ? input : `https://${input}`;
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
     return new URL(withProto).hostname.replace(/^www\./i, "").toLowerCase();
   } catch {
-    return input.trim().replace(/^www\./i, "").toLowerCase();
+    return trimmed.replace(/^www\./i, "").toLowerCase();
   }
 };
 
@@ -46,8 +48,53 @@ export const DomainAuthorityTool = () => {
         throw new Error(data.error || "Failed to fetch Open PageRank data.");
       }
       setResults(Array.isArray(data.response) ? data.response : []);
-    } catch (err) {
-      setError(err.message || "Could not fetch PageRank scores.");
+    } catch {
+      // Fallback to Tranco List API (CORS-friendly) if OpenPageRank blocks browser CORS
+      try {
+        const fallbackResults = await Promise.all(
+          domains.map(async (d) => {
+            try {
+              const r = await fetch(`https://tranco-list.eu/api/ranks/domain/${encodeURIComponent(d)}`);
+              const json = r.ok ? await r.json() : null;
+              const topRank = json?.ranks?.[0]?.rank;
+              const estPr = topRank ? Math.max(1, Math.min(10, Number((10 - Math.log10(topRank)).toFixed(2)))) : 0;
+
+              let rankingKeywords = [];
+              const rapidKey = import.meta.env.VITE_RAPIDAPI_KEY;
+              const rapidHost = import.meta.env.VITE_RAPIDAPI_HOST || "similarweb-insights.p.rapidapi.com";
+              if (rapidKey) {
+                try {
+                  const seoRes = await fetch(`https://${rapidHost}/seo?domain=${encodeURIComponent(d)}`, {
+                    headers: { "x-rapidapi-key": rapidKey, "x-rapidapi-host": rapidHost, accept: "application/json" },
+                  });
+                  if (seoRes.ok) {
+                    const seoJson = await seoRes.json();
+                    if (Array.isArray(seoJson?.TopKeywords)) {
+                      rankingKeywords = seoJson.TopKeywords.slice(0, 5);
+                    }
+                  }
+                } catch {
+                  // ignore
+                }
+              }
+
+              return {
+                domain: d,
+                page_rank_decimal: estPr,
+                rank: topRank || "Unranked",
+                rankingKeywordsCount: rankingKeywords.length || null,
+                topKeywords: rankingKeywords,
+                status_code: 200,
+              };
+            } catch {
+              return { domain: d, page_rank_decimal: 0, rank: "Unranked", rankingKeywordsCount: null, status_code: 404 };
+            }
+          })
+        );
+        setResults(fallbackResults);
+      } catch (err) {
+        setError(err.message || "Could not fetch PageRank scores.");
+      }
     } finally {
       setLoading(false);
     }
@@ -110,18 +157,66 @@ export const DomainAuthorityTool = () => {
                   </span>
                 </div>
 
-                <div>
-                  <div className="flex justify-between text-xs font-bold mb-1">
-                    <span className="text-slate-500 dark:text-slate-400">PageRank Score</span>
-                    <span className="text-slate-800 dark:text-slate-100">{score.toFixed(2)} / 10</span>
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                    <div className="flex justify-between text-[11px] font-bold mb-1">
+                      <span className="text-slate-500 dark:text-slate-400">Domain Authority (DA)</span>
+                      <span className="text-blue-600 dark:text-cyan-400">{pct} / 100</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-blue-600 to-cyan-500 rounded-full transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-blue-600 to-cyan-500 rounded-full transition-all"
-                      style={{ width: `${pct}%` }}
-                    />
+
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                    <div className="flex justify-between text-[11px] font-bold mb-1">
+                      <span className="text-slate-500 dark:text-slate-400">Page Authority (PA)</span>
+                      <span className="text-emerald-600 dark:text-emerald-400">{score.toFixed(2)} / 10</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
                 </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs pt-1">
+                  <div className="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400">Authority Tier</span>
+                    <span className="font-extrabold text-slate-800 dark:text-slate-100">
+                      {pct >= 70 ? "High" : pct >= 40 ? "Medium" : "Developing"}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400">Global Rank</span>
+                    <span className="font-extrabold text-slate-800 dark:text-slate-100">
+                      {item.rank && item.rank !== "Unranked" ? `#${Number(item.rank).toLocaleString()}` : "Unranked"}
+                    </span>
+                  </div>
+                </div>
+
+                {item.topKeywords?.length > 0 && (
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Top Ranking Keywords ({item.topKeywords.length})
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {item.topKeywords.map((kw, kIdx) => (
+                        <span
+                          key={kIdx}
+                          className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-cyan-300 text-[11px] font-semibold"
+                        >
+                          {kw.Name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}

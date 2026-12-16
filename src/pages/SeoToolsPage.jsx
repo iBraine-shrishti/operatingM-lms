@@ -200,15 +200,15 @@ export const SeoToolsPage = () => {
     },
     {
       id: "website-traffic-checker",
-      title: "Website Traffic & Rank Checker",
-      shortName: "Traffic & Rank",
+      title: "Website Traffic Checker",
+      shortName: "Traffic Checker",
       badge: "Domain Analytics",
       description:
-        "Check global domain popularity rank and recent ranking history using the free Tranco Top-1M index.",
+        "Analyze estimated monthly visits, bounce rate, traffic channels, and top countries for any domain.",
       iconBg: "bg-violet-500/10 text-violet-600 border-violet-500/20",
       accentBg: "bg-violet-600",
       icon: TrendingUp,
-      features: ["Tranco Top-1M Global Rank", "Recent Rank History", "100% Free, No API Key"],
+      features: ["Monthly Visits & Engagement", "Traffic Channels Breakdown", "Top Countries Share"],
       component: <WebsiteTrafficCheckerTool />,
     },
     {
