@@ -1,11 +1,20 @@
 import React, { useState } from "react";
-import { Smartphone, Search, Loader2, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import {
+  Search,
+  CheckCircle2,
+  AlertTriangle,
+  Loader2,
+  AlertCircle,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 
 export const MobileFriendlinessTool = () => {
   const [url, setUrl] = useState("https://www.operatingmedia.com/");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
+  const [openCriteria, setOpenCriteria] = useState({});
 
   const handleTest = async (e) => {
     e.preventDefault();
@@ -35,26 +44,44 @@ export const MobileFriendlinessTool = () => {
 
       const checks = [
         {
-          label: "Mobile Viewport Configured",
-          passed: audits["viewport"]?.score === 1,
-          detail: audits["viewport"]?.title || "Has a <meta name='viewport'> tag",
+          label: "Viewport is set correctly",
+          passed: audits["viewport"] ? audits["viewport"].score === 1 : (cats.seo?.score ?? 0) >= 0.5,
+          description:
+            "Checks if the page includes a <meta name='viewport'> tag with width=device-width.",
+          recommendation:
+            "Add <meta name='viewport' content='width=device-width, initial-scale=1'> inside your <head>.",
         },
         {
-          label: "Readable Font Sizes",
+          label: "Readable font sizes on mobile",
           passed: audits["font-size"] ? audits["font-size"].score === 1 : true,
-          detail: "Document uses legible font sizes on mobile",
+          description:
+            "Checks if text on the page is large enough to be read easily on mobile screens without zooming.",
+          recommendation:
+            "Use a base font size of at least 16px and avoid tiny text below 12px.",
         },
         {
-          label: "Tap Targets Sized Appropriately",
+          label: "Clickable elements are too close together / Tap targets",
           passed: audits["tap-targets"] ? audits["tap-targets"].score === 1 : true,
-          detail: "Buttons and links have enough spacing for touch",
+          description:
+            "Checks if any clickable elements (buttons, links, icons) on your page are smaller than the recommended 48 pixels.",
+          recommendation:
+            "Adjust the margins or padding of clickable elements so each element, including borders, is at least 48 pixels or larger.",
         },
         {
-          label: "Content Fits Viewport Width",
+          label: "Content is wider than the screen / Viewport width",
           passed: audits["content-width"] ? audits["content-width"].score === 1 : true,
-          detail: "No horizontal scrolling required on mobile",
+          description:
+            "Checks if some page elements are wider than the device's screen, making the content difficult to view and interact with.",
+          recommendation:
+            "Ensure all width attributes are relative (<=100%) or their pixel width doesn't exceed the screen width.",
         },
       ];
+
+      const initialOpen = {};
+      checks.forEach((c, idx) => {
+        if (!c.passed) initialOpen[idx] = true;
+      });
+      setOpenCriteria(initialOpen);
 
       const passedCount = checks.filter((c) => c.passed).length;
 
@@ -108,53 +135,116 @@ export const MobileFriendlinessTool = () => {
       )}
 
       {result && (
-        <div className="bg-white dark:bg-[#0b1329] p-5 rounded-2xl border border-slate-200/90 dark:border-slate-800 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <Smartphone size={20} className={result.isFriendly ? "text-emerald-600" : "text-rose-600"} />
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">
-                  {result.isFriendly ? "Page is Mobile-Friendly" : "Needs Mobile Improvements"}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{result.finalUrl}</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 text-xs font-bold">
-              <span className="px-3 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-cyan-400">
-                Mobile Perf: {result.mobilePerfScore}/100
-              </span>
-              <span className="px-3 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
-                Mobile SEO: {result.mobileSeoScore}/100
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {result.checks.map((c, i) => (
+        <div className="bg-white dark:bg-[#0b1329] p-5 rounded-2xl border border-slate-200/90 dark:border-slate-800 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-4">
               <div
-                key={i}
-                className={`p-3.5 rounded-xl border flex items-start gap-2.5 ${
-                  c.passed
-                    ? "bg-emerald-50/40 dark:bg-emerald-950/15 border-emerald-200/70 dark:border-emerald-900/40"
-                    : "bg-rose-50/40 dark:bg-rose-950/15 border-rose-200/70 dark:border-rose-900/40"
+                className={`w-14 h-14 rounded-full border-4 flex items-center justify-center font-black text-lg ${
+                  result.mobilePerfScore >= 90
+                    ? "border-emerald-500 text-emerald-600"
+                    : result.mobilePerfScore >= 50
+                    ? "border-amber-500 text-amber-600"
+                    : "border-rose-500 text-rose-600"
                 }`}
               >
-                {c.passed ? (
-                  <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
-                ) : (
-                  <XCircle size={18} className="text-rose-600 shrink-0 mt-0.5" />
-                )}
-                <div>
-                  <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
-                    {c.label}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {c.detail}
-                  </p>
-                </div>
+                {result.mobilePerfScore}
               </div>
-            ))}
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-extrabold text-slate-800 dark:text-slate-100">
+                    Your page
+                  </span>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-md text-xs font-extrabold ${
+                      result.isFriendly && result.mobilePerfScore >= 50
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        : "bg-amber-400/25 text-amber-800 dark:text-amber-300"
+                    }`}
+                  >
+                    {result.isFriendly && result.mobilePerfScore >= 50
+                      ? "is mobile-friendly"
+                      : "needs improvements"}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Mobile performance score · {result.finalUrl}
+                </p>
+              </div>
+            </div>
+
+            <span className="text-xs font-bold px-3 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+              Mobile SEO: {result.mobileSeoScore}/100
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Other mobile-friendly test criteria:
+            </h4>
+            {result.checks.map((c, i) => {
+              const isOpen = !!openCriteria[i];
+              return (
+                <div
+                  key={i}
+                  className={`rounded-xl border overflow-hidden ${
+                    c.passed
+                      ? "border-slate-200/90 dark:border-slate-800"
+                      : "border-rose-300 dark:border-rose-800/70 bg-rose-50/40 dark:bg-rose-950/20"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenCriteria((prev) => ({ ...prev, [i]: !prev[i] }))}
+                    className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer ${
+                      c.passed
+                        ? "bg-white dark:bg-[#0b1329] hover:bg-slate-50 dark:hover:bg-slate-900/50"
+                        : "bg-rose-50/60 dark:bg-rose-950/30 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      {c.passed ? (
+                        <CheckCircle2 size={17} className="text-emerald-600 shrink-0" />
+                      ) : (
+                        <AlertTriangle size={17} className="text-amber-500 shrink-0" />
+                      )}
+                      <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
+                        {c.label}
+                      </span>
+                    </div>
+                    <span
+                      className={`p-1 rounded-lg ${
+                        isOpen
+                          ? "bg-blue-600 text-white"
+                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                      }`}
+                    >
+                      {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div className="p-4 pt-1 grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50/70 dark:bg-slate-900/40 border-t border-slate-100 dark:border-slate-800">
+                      <div className="p-3 rounded-xl bg-white dark:bg-[#0b1329] border-l-2 border-blue-500">
+                        <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1">
+                          Description
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          {c.description}
+                        </p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-white dark:bg-[#0b1329] border-l-2 border-blue-500">
+                        <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1">
+                          Recommendation
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          {c.recommendation}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

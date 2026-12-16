@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from "react";
-import { Copy, Check, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import React, { useState, useMemo, useEffect } from "react";
+import { Copy, Check, Sparkles, ChevronLeft, ChevronRight, Code2, X, AlertTriangle } from "lucide-react";
 
 const PAGE_TYPES = [
   { id: "course", label: "Course / Training" },
@@ -28,6 +28,52 @@ export const MetaTagsGeneratorTool = () => {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [copiedKey, setCopiedKey] = useState(null);
+  const [modalSuggestion, setModalSuggestion] = useState(null);
+  const [dynamicKeywords, setDynamicKeywords] = useState([]);
+  const [kwModalOpen, setKwModalOpen] = useState(false);
+  const [kwSeed, setKwSeed] = useState("");
+  const [kwLoading, setKwLoading] = useState(false);
+
+  const fetchDynamicKeywords = (query) => {
+    const q = (query || rawPrimary).trim();
+    if (!q) return;
+    setKwLoading(true);
+    const cbName = `om_meta_kw_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+    const script = document.createElement("script");
+    const cleanup = () => {
+      delete window[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      setKwLoading(false);
+    }, 5000);
+
+    window[cbName] = (data) => {
+      clearTimeout(timer);
+      cleanup();
+      const list = Array.isArray(data?.[1]) ? data[1].slice(0, 16) : [];
+      if (list.length > 0) setDynamicKeywords(list);
+      setKwLoading(false);
+      setKwModalOpen(false);
+    };
+    script.src = `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}&callback=${cbName}`;
+    script.onerror = () => {
+      clearTimeout(timer);
+      cleanup();
+      setKwLoading(false);
+    };
+    document.body.appendChild(script);
+  };
+
+  useEffect(() => {
+    const primaryKw = keywordsInput.split(",")[0]?.trim() || "";
+    if (!primaryKw) return;
+    const timer = setTimeout(() => {
+      fetchDynamicKeywords(primaryKw);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [keywordsInput]);
 
   const keywords = useMemo(
     () =>
@@ -504,11 +550,11 @@ export const MetaTagsGeneratorTool = () => {
         <div>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-              Suggested Meta Keywords ({suggestedKeywords.length})
+              Suggested Meta Keywords ({dynamicKeywords.length})
             </span>
             <button
               type="button"
-              onClick={() => handleCopy("keywords", suggestedKeywords.join(", "))}
+              onClick={() => handleCopy("keywords", dynamicKeywords.join(", "))}
               className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-cyan-400 hover:underline cursor-pointer"
             >
               {copiedKey === "keywords" ? <Check size={13} /> : <Copy size={13} />}
@@ -516,17 +562,36 @@ export const MetaTagsGeneratorTool = () => {
             </button>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {suggestedKeywords.map((tag, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => handleCopy(`kw-${i}`, tag)}
-                title="Click to copy keyword"
-                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-              >
-                {copiedKey === `kw-${i}` ? "✓ Copied" : tag}
-              </button>
-            ))}
+            {kwLoading && dynamicKeywords.length === 0 ? (
+              <span className="text-xs text-slate-400">Loading dynamic keywords...</span>
+            ) : dynamicKeywords.length === 0 ? (
+              <span className="text-xs text-slate-400">Enter a keyword above to generate live suggestions.</span>
+            ) : (
+              dynamicKeywords.map((tag, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => handleCopy(`kw-${i}`, tag)}
+                  title="Click to copy keyword"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+                >
+                  {copiedKey === `kw-${i}` ? "✓ Copied" : tag}
+                </button>
+              ))
+            )}
+          </div>
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={() => {
+                setKwSeed(rawPrimary);
+                setKwModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors"
+            >
+              <Sparkles size={14} />
+              <span>Generate New</span>
+            </button>
           </div>
         </div>
       </div>
@@ -602,7 +667,10 @@ export const MetaTagsGeneratorTool = () => {
             return (
               <div
                 key={globalIdx}
-                onClick={() => setSelectedIdx(globalIdx)}
+                onClick={() => {
+                  setSelectedIdx(globalIdx);
+                  setModalSuggestion(item);
+                }}
                 className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-2 ${
                   isSelected
                     ? "bg-blue-50/60 dark:bg-blue-950/30 border-blue-500/50 shadow-2xs"
@@ -620,7 +688,7 @@ export const MetaTagsGeneratorTool = () => {
                           item.title.length > 60 ? "text-amber-500" : "text-emerald-600"
                         }`}
                       >
-                        {item.title.length}/60
+                        Title: {item.title.length}/60 · Desc: {item.description.length}/160
                       </span>
                     </div>
                     <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
@@ -682,6 +750,136 @@ export const MetaTagsGeneratorTool = () => {
             );
           })}
         </div>
+
+      {/* Small Keyword Generator Modal */}
+      {kwModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+          onClick={() => setKwModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md bg-white dark:bg-[#0b1329] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <Sparkles size={15} className="text-emerald-500" />
+                <span>Dynamic Keyword Generator</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setKwModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Enter a seed word to dynamically generate up to 16 live meta keywords.
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={kwSeed}
+                onChange={(e) => setKwSeed(e.target.value)}
+                placeholder="e.g. digital marketing"
+                className="flex-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-slate-100"
+              />
+              <button
+                type="button"
+                disabled={kwLoading}
+                onClick={() => fetchDynamicKeywords(kwSeed)}
+                className="px-4 py-2 rounded-xl bg-[#003873] hover:bg-[#002855] disabled:opacity-60 text-white text-xs font-bold cursor-pointer shrink-0"
+              >
+                {kwLoading ? "Generating..." : "Generate"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Meta Tags Popup Modal */}
+      {modalSuggestion && (() => {
+        const siteUrl = `https://www.${brand.toLowerCase().replace(/\s+/g, "")}.com/`;
+        const esc = (s) => String(s || "").replace(/"/g, "&quot;");
+        const desc = customDescription.trim() || modalSuggestion.description;
+        const modalHtml = [
+          `<!-- Primary Meta Tags -->`,
+          `<title>${modalSuggestion.title}</title>`,
+          `<meta name="title" content="${esc(modalSuggestion.title)}" />`,
+          `<meta name="description" content="${esc(desc)}" />`,
+          ``,
+          `<!-- Open Graph / Facebook -->`,
+          `<meta property="og:type" content="website" />`,
+          `<meta property="og:url" content="${siteUrl}" />`,
+          `<meta property="og:title" content="${esc(modalSuggestion.title)}" />`,
+          `<meta property="og:description" content="${esc(desc)}" />`,
+          `<meta property="og:image" content="${siteUrl}og-image.jpg" />`,
+          ``,
+          `<!-- X (Twitter) -->`,
+          `<meta property="twitter:card" content="summary_large_image" />`,
+          `<meta property="twitter:url" content="${siteUrl}" />`,
+          `<meta property="twitter:title" content="${esc(modalSuggestion.title)}" />`,
+          `<meta property="twitter:description" content="${esc(desc)}" />`,
+          `<meta property="twitter:image" content="${siteUrl}og-image.jpg" />`,
+        ].join("\n");
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+            onClick={() => setModalSuggestion(null)}
+          >
+            <div
+              className="relative w-full max-w-2xl bg-white dark:bg-[#0b1329] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setModalSuggestion(null)}
+                className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="text-center space-y-1">
+                <div className="mx-auto w-9 h-9 rounded-xl bg-blue-600/10 text-blue-600 flex items-center justify-center">
+                  <Code2 size={20} />
+                </div>
+                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                  Your Meta Tags
+                </h3>
+              </div>
+
+              <div className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <AlertTriangle size={15} className="text-amber-500 shrink-0" />
+                <span>Warning: Be sure to upload your image to your CMS or host.</span>
+              </div>
+
+              <pre className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-sky-300 p-4 rounded-xl text-xs font-mono overflow-x-auto max-h-[300px] whitespace-pre">
+                {modalHtml}
+              </pre>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Copy the code into your website{" "}
+                  <code className="px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 font-mono text-[11px]">
+                    &lt;head&gt;
+                  </code>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleCopy("modal-html", modalHtml)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#003873] hover:bg-[#002855] text-white text-xs font-bold cursor-pointer"
+                >
+                  {copiedKey === "modal-html" ? <Check size={14} /> : <Code2 size={14} />}
+                  <span>{copiedKey === "modal-html" ? "COPIED" : "COPY"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       </div>
     </div>
   );

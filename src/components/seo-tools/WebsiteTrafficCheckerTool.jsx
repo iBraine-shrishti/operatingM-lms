@@ -1,5 +1,14 @@
 import React, { useState } from "react";
-import { Globe, Search, Loader2, AlertCircle, TrendingUp, Award, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import {
+  Globe,
+  Search,
+  Loader2,
+  AlertCircle,
+  Users,
+  Clock,
+  MousePointerClick,
+  Layers,
+} from "lucide-react";
 
 const extractDomain = (input) => {
   try {
@@ -10,12 +19,19 @@ const extractDomain = (input) => {
   }
 };
 
-const getPopularityTier = (rank) => {
-  if (!rank) return { label: "Unranked (< Top 1M)", color: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" };
-  if (rank <= 1000) return { label: "Global Elite (Top 1K)", color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" };
-  if (rank <= 10000) return { label: "High Authority (Top 10K)", color: "bg-blue-500/10 text-blue-600 dark:text-cyan-400" };
-  if (rank <= 100000) return { label: "Established (Top 100K)", color: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400" };
-  return { label: "Top 1M Ranked", color: "bg-amber-500/10 text-amber-600 dark:text-amber-400" };
+const formatNumber = (num) => {
+  if (num === null || num === undefined || Number.isNaN(Number(num))) return "—";
+  const n = Number(num);
+  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return n.toLocaleString();
+};
+
+const formatPercent = (val) => {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
+  const n = Number(val);
+  return `${(n <= 1 ? n * 100 : n).toFixed(1)}%`;
 };
 
 export const WebsiteTrafficCheckerTool = () => {
@@ -34,31 +50,96 @@ export const WebsiteTrafficCheckerTool = () => {
     setResult(null);
 
     try {
-      const res = await fetch(`https://tranco-list.eu/api/ranks/domain/${encodeURIComponent(domain)}`);
-      if (!res.ok) {
-        throw new Error("Could not fetch domain rank data.");
+      // Check 24h local cache first to save RapidAPI quota
+      const cacheKey = `om_traffic_v3_${domain}`;
+      const cachedRaw = localStorage.getItem(cacheKey);
+      if (cachedRaw) {
+        try {
+          const cached = JSON.parse(cachedRaw);
+          if (cached?.timestamp && Date.now() - cached.timestamp < 24 * 60 * 60 * 1000) {
+            setResult(cached.data);
+            setLoading(false);
+            return;
+          }
+        } catch {
+          // ignore invalid cache
+        }
       }
-      const data = await res.json();
-      const ranks = Array.isArray(data.ranks) ? data.ranks : [];
-      const latest = ranks[0] || null;
-      const previous = ranks[1] || null;
-      const delta = latest && previous ? previous.rank - latest.rank : null;
 
-      setResult({
+      const apiKey = import.meta.env.VITE_RAPIDAPI_KEY;
+      const apiHost = import.meta.env.VITE_RAPIDAPI_HOST || "similarweb-insights.p.rapidapi.com";
+      if (!apiKey) {
+        throw new Error("VITE_RAPIDAPI_KEY is not configured in .env");
+      }
+
+      const res = await fetch(
+        `https://${apiHost}/all-insights?domain=${encodeURIComponent(domain)}`,
+        {
+          method: "GET",
+          headers: {
+            "x-rapidapi-key": apiKey,
+            "x-rapidapi-host": apiHost,
+            accept: "application/json",
+          },
+        }
+      );
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || `API error (${res.status})`);
+      }
+
+      const traffic = data?.Traffic || data?.data?.Traffic || data;
+      const engagement = traffic?.Engagement || {};
+      const visitsObj = traffic?.Visits || {};
+      const latestVisits =
+        typeof visitsObj === "number"
+          ? visitsObj
+          : Object.values(visitsObj)[0] ?? null;
+
+      const bounceRate = engagement?.BounceRate ?? null;
+      const pagesPerVisit = engagement?.PagesPerVisit ?? null;
+      const avgDuration = engagement?.TimeOnSite ?? null;
+
+      const rawSources = traffic?.Sources || {};
+      const sources = Object.entries(rawSources)
+        .filter(([, v]) => typeof v === "number")
+        .map(([k, v]) => ({ name: k, value: v }))
+        .sort((a, b) => b.value - a.value);
+
+      const rawCountries = traffic?.TopCountryShares || {};
+      const countries = Object.entries(rawCountries)
+        .filter(([, v]) => typeof v === "number")
+        .map(([country, share]) => ({ country, share }))
+        .sort((a, b) => b.share - a.share)
+        .slice(0, 5);
+
+      const parsed = {
         domain,
-        rank: latest?.rank || null,
-        date: latest?.date || null,
-        delta,
-        history: ranks.slice(0, 5),
-      });
+        visits: latestVisits,
+        bounceRate,
+        pagesPerVisit,
+        avgDuration,
+        sources,
+        countries,
+      };
+
+      try {
+        localStorage.setItem(
+          cacheKey,
+          JSON.stringify({ timestamp: Date.now(), data: parsed })
+        );
+      } catch {
+        // ignore storage quota errors
+      }
+
+      setResult(parsed);
     } catch (err) {
-      setError(err.message || "Failed to check domain popularity rank.");
+      setError(err.message || "Failed to fetch website traffic data.");
     } finally {
       setLoading(false);
     }
   };
-
-  const tier = result ? getPopularityTier(result.rank) : null;
 
   return (
     <div className="space-y-5">
@@ -71,8 +152,8 @@ export const WebsiteTrafficCheckerTool = () => {
             type="text"
             value={domainInput}
             onChange={(e) => setDomainInput(e.target.value)}
-            placeholder="Enter domain (e.g., google.com, operatingmedia.com)"
-            className="flex-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            placeholder="operatingmedia.com"
+            className="flex-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100"
           />
           <button
             type="submit"
@@ -80,11 +161,11 @@ export const WebsiteTrafficCheckerTool = () => {
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#003873] hover:bg-[#002855] disabled:opacity-60 text-white font-bold text-sm cursor-pointer shrink-0"
           >
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
-            <span>{loading ? "Checking..." : "Check Rank"}</span>
+            <span>{loading ? "Checking..." : "Check Traffic"}</span>
           </button>
         </div>
         <p className="text-[11px] text-slate-400">
-          Powered by Tranco Top-1M Global Domain Rank (100% free popularity indicator; exact monthly visits require paid Similarweb/Semrush APIs).
+          Powered by Similarweb Insights API (cached 24h per domain to preserve quota).
         </p>
       </form>
 
@@ -97,63 +178,87 @@ export const WebsiteTrafficCheckerTool = () => {
 
       {result && (
         <div className="bg-white dark:bg-[#0b1329] p-5 rounded-2xl border border-slate-200/90 dark:border-slate-800 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center text-blue-600 dark:text-cyan-400">
-                <Globe size={22} />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-extrabold text-slate-800 dark:text-slate-100">
-                    {result.domain}
-                  </h3>
-                  <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 ${tier.color}`}>
-                    <Award size={11} />
-                    {tier.label}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {result.rank ? `Last updated: ${result.date}` : "Not currently in Tranco Top 1M"}
-                </p>
-              </div>
-            </div>
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 inline-flex items-center gap-2">
+              <Globe size={16} className="text-blue-600" />
+              <span>Traffic Overview: {result.domain}</span>
+            </h3>
+          </div>
 
-            <div className="text-right">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Global Rank</p>
-              <div className="flex items-center justify-end gap-2">
-                <p className="text-2xl font-black text-blue-600 dark:text-cyan-400">
-                  {result.rank ? `#${result.rank.toLocaleString()}` : "Unranked"}
-                </p>
-                {result.delta !== null && result.delta !== 0 && (
-                  <span
-                    className={`inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-md ${
-                      result.delta > 0
-                        ? "bg-emerald-500/10 text-emerald-600"
-                        : "bg-rose-500/10 text-rose-600"
-                    }`}
-                  >
-                    {result.delta > 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
-                    {Math.abs(result.delta).toLocaleString()}
-                  </span>
-                )}
-              </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+              <p className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                <Users size={12} /> Monthly Visits
+              </p>
+              <p className="text-xl font-black text-blue-600 dark:text-blue-400 mt-1">
+                {formatNumber(result.visits)}
+              </p>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+              <p className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                <MousePointerClick size={12} /> Bounce Rate
+              </p>
+              <p className="text-xl font-black text-amber-600 dark:text-amber-400 mt-1">
+                {formatPercent(result.bounceRate)}
+              </p>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+              <p className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                <Layers size={12} /> Pages / Visit
+              </p>
+              <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                {result.pagesPerVisit ? Number(result.pagesPerVisit).toFixed(2) : "—"}
+              </p>
+            </div>
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+              <p className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                <Clock size={12} /> Avg. Duration
+              </p>
+              <p className="text-xl font-black text-purple-600 dark:text-purple-400 mt-1">
+                {result.avgDuration ? `${Math.round(Number(result.avgDuration))}s` : "—"}
+              </p>
             </div>
           </div>
 
-          {result.history.length > 0 && (
-            <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400 inline-flex items-center gap-1.5">
-                <TrendingUp size={13} /> Recent Rank History
+          {result.sources?.length > 0 && (
+            <div className="space-y-2">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                Traffic Channels
+              </h4>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {result.sources.map((s) => (
+                  <div
+                    key={s.name}
+                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs"
+                  >
+                    <span className="font-semibold text-slate-600 dark:text-slate-300">
+                      {s.name}
+                    </span>
+                    <span className="font-extrabold text-slate-900 dark:text-white">
+                      {formatPercent(s.value)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {result.countries?.length > 0 && (
+            <div className="space-y-2">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                Top Countries
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                {result.history.map((h, i) => (
+                {result.countries.map((c, i) => (
                   <div
                     key={i}
                     className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-center"
                   >
-                    <p className="text-[10px] font-semibold text-slate-400">{h.date}</p>
-                    <p className="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">
-                      #{h.rank.toLocaleString()}
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      {c.country}
+                    </p>
+                    <p className="text-xs font-extrabold text-blue-600 dark:text-cyan-400 mt-0.5">
+                      {formatPercent(c.share)}
                     </p>
                   </div>
                 ))}

@@ -185,18 +185,6 @@ export const MetaLengthCheckerTool = () => {
             </div>
           </div>
 
-          {/* Action Row */}
-          <div className="flex items-center gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={handleCopyTags}
-              disabled={!metaTitle && !metaDescription}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-[#003873] hover:bg-[#002d5c] text-white text-xs sm:text-sm font-bold shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2"
-            >
-              {copied ? <Check size={14} /> : <Copy size={14} />}
-              <span>{copied ? "Copied HTML Tags!" : "Copy HTML Meta Tags"}</span>
-            </button>
-          </div>
         </div>
 
         {/* Right Column: Live Google SERP Snippet Preview */}
