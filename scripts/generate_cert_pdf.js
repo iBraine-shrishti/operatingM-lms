@@ -4,7 +4,8 @@ import QRCode from "qrcode";
 import { execSync } from "child_process";
 
 async function generate() {
-  const logoPath = "D:/operating-media/LMS/src/assets/logo-certificate-blue.png";
+  const logoPath =
+    "D:/operating-media/LMS/src/assets/logo-certificate-blue.png";
   const logoBase64 = fs.readFileSync(logoPath).toString("base64");
   const logoDataUrl = "data:image/png;base64," + logoBase64;
 
@@ -14,7 +15,7 @@ async function generate() {
   const issueDate = "4 Sept 2026";
   const expiryDate = "February 10, 2026";
   const verifyUrl = `https://operatingmedia.com/verify-certificate?id=${certId}&name=${encodeURIComponent(
-    studentName
+    studentName,
   )}&course=${encodeURIComponent(courseTitle)}`;
 
   const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
@@ -232,7 +233,7 @@ async function generate() {
         <img src="${logoDataUrl}" class="logo-img" alt="Operating Media - Digitize Your Career">
         <div class="sub-brand">
           <span class="line"></span>
-          <span class="tagline">Center of Excellence in Digital Marketing &bull; ISO 9001:2015</span>
+          <span class="tagline">Center of Excellence in Digital Marketing &bull; ISO 21001:2025</span>
           <span class="line"></span>
         </div>
       </div>

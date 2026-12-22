@@ -24,8 +24,7 @@ export const CertificateVerificationPage = () => {
   const certificateId = searchParams.get("id") || "";
   const studentName = searchParams.get("name") || "";
   const courseTitle =
-    searchParams.get("course") ||
-    "Digital Marketing & Artificial Intelligence";
+    searchParams.get("course") || "Digital Marketing & Artificial Intelligence";
   const issueDate = searchParams.get("issued") || "";
   const expiryDate = searchParams.get("expiry") || "";
 
@@ -46,7 +45,8 @@ export const CertificateVerificationPage = () => {
   const isExpired = (() => {
     if (!expiryDate) return false;
     const str = String(expiryDate).trim().toLowerCase();
-    if (str === "never" || str === "lifetime" || str === "no expiry") return false;
+    if (str === "never" || str === "lifetime" || str === "no expiry")
+      return false;
     const parsed = new Date(expiryDate);
     if (!isNaN(parsed.getTime())) {
       return parsed.getTime() < Date.now();
@@ -58,7 +58,10 @@ export const CertificateVerificationPage = () => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(currentUrl);
       setCopied(true);
-      showToast("Public certificate verification link copied to clipboard!", "success");
+      showToast(
+        "Public certificate verification link copied to clipboard!",
+        "success",
+      );
       setTimeout(() => setCopied(false), 2500);
     }
   };
@@ -69,7 +72,11 @@ export const CertificateVerificationPage = () => {
         {/* Top Navbar: Focused Brand Logo for Advertising Purpose (Print Certificate & LMS Portal removed) */}
         <nav className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-40 shadow-2xs print:hidden">
           <div className="flex items-center space-x-3">
-            <Link to="/" className="flex items-center space-x-2" title="Operating Media Home">
+            <Link
+              to="/"
+              className="flex items-center space-x-2"
+              title="Operating Media Home"
+            >
               <img
                 src={logoImg}
                 alt="Operating Media - Digitize Your Career"
@@ -84,7 +91,7 @@ export const CertificateVerificationPage = () => {
 
           <div className="flex items-center space-x-2.5">
             <span className="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
-              ISO 9001:2015 Accredited
+              ISO 21001:2025 Accredited
             </span>
           </div>
         </nav>
@@ -104,7 +111,11 @@ export const CertificateVerificationPage = () => {
                     : "bg-emerald-50 text-emerald-600 border-emerald-200"
                 }`}
               >
-                {isExpired ? <ShieldAlert size={24} /> : <ShieldCheck size={24} />}
+                {isExpired ? (
+                  <ShieldAlert size={24} />
+                ) : (
+                  <ShieldCheck size={24} />
+                )}
               </div>
               <div>
                 <div className="flex items-center space-x-2">
@@ -119,7 +130,9 @@ export const CertificateVerificationPage = () => {
                   </span>
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      isExpired ? "bg-rose-500 animate-pulse" : "bg-emerald-500 animate-pulse"
+                      isExpired
+                        ? "bg-rose-500 animate-pulse"
+                        : "bg-emerald-500 animate-pulse"
                     }`}
                   />
                 </div>
@@ -221,7 +234,9 @@ export const CertificateVerificationPage = () => {
                 </span>
                 <strong
                   className={`block ${
-                    isExpired ? "text-red-600 font-bold" : "text-slate-800 font-bold"
+                    isExpired
+                      ? "text-red-600 font-bold"
+                      : "text-slate-800 font-bold"
                   }`}
                 >
                   {expiryDate}
@@ -238,7 +253,7 @@ export const CertificateVerificationPage = () => {
                   ISSUING INSTITUTION
                 </span>
                 <strong className="text-slate-800 font-bold block">
-                  Operating Media (ISO 9001:2015)
+                  Operating Media (ISO 21001:2025)
                 </strong>
               </div>
             </div>
@@ -281,7 +296,9 @@ export const CertificateVerificationPage = () => {
 
         <div className="max-w-5xl mx-auto mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 gap-2">
           <span>© 2026 Operating Media • All Rights Reserved</span>
-          <span>Official Public Credential Ledger • Cryptographically Timestamped</span>
+          <span>
+            Official Public Credential Ledger • Cryptographically Timestamped
+          </span>
         </div>
       </footer>
     </div>

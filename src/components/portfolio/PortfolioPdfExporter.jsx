@@ -44,7 +44,14 @@ function loadImgDataUrl(src) {
  * Fits a captured canvas image into the slide content area
  * between the institutional top header and bottom footer.
  */
-function addFitImage(pdf, canvas, imgData, slideW = 960, contentH = 488, contentTop = 27) {
+function addFitImage(
+  pdf,
+  canvas,
+  imgData,
+  slideW = 960,
+  contentH = 488,
+  contentTop = 27,
+) {
   const imgAspect = canvas.width / canvas.height;
   const areaAspect = slideW / contentH;
 
@@ -65,14 +72,26 @@ function addFitImage(pdf, canvas, imgData, slideW = 960, contentH = 488, content
     offsetX = (slideW - renderW) / 2;
   }
 
-  pdf.addImage(imgData, "JPEG", offsetX, offsetY, renderW, renderH, undefined, "FAST");
+  pdf.addImage(
+    imgData,
+    "JPEG",
+    offsetX,
+    offsetY,
+    renderW,
+    renderH,
+    undefined,
+    "FAST",
+  );
 }
 
 /**
  * Draws the Operating Media institutional header and footer mildly & tastefully
  * on each slide of the downloaded PDF.
  */
-function drawInstitutionalHeaderFooter(pdf, { isDark, slideNum, totalSlides, studentName, logoDataUrl }) {
+function drawInstitutionalHeaderFooter(
+  pdf,
+  { isDark, slideNum, totalSlides, studentName, logoDataUrl },
+) {
   // 1. TOP HEADER (Height: 25pt)
   if (logoDataUrl) {
     try {
@@ -113,7 +132,9 @@ function drawInstitutionalHeaderFooter(pdf, { isDark, slideNum, totalSlides, stu
   }
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(7.5);
-  pdf.text(`${studentName} • Executive Master Program`, 936, 16, { align: "right" });
+  pdf.text(`${studentName} • Executive Master Program`, 936, 16, {
+    align: "right",
+  });
 
   // Top hairline separator line
   if (isDark) {
@@ -142,7 +163,7 @@ function drawInstitutionalHeaderFooter(pdf, { isDark, slideNum, totalSlides, stu
   pdf.text(
     "Operating Media  •  Official Digital Marketing Training & Placement Division  •  operatingmedia.com",
     24,
-    529
+    529,
   );
 
   // Bottom center: ISO certification badge
@@ -151,7 +172,9 @@ function drawInstitutionalHeaderFooter(pdf, { isDark, slideNum, totalSlides, stu
   } else {
     pdf.setTextColor(148, 163, 184);
   }
-  pdf.text("ISO 9001:2015 Certified Digital Marketing Institute", 480, 529, { align: "center" });
+  pdf.text("ISO 21001:2025 Certified Digital Marketing Institute", 480, 529, {
+    align: "center",
+  });
 
   // Bottom right: Slide counter
   pdf.setFont("helvetica", "bold");
@@ -219,7 +242,9 @@ export const PortfolioPdfExporter = ({
     setIsCompleted(false);
     setProgressPercent(5);
     setCurrentSlideIndex(1);
-    setCurrentSlideTitle("Slide 1 of " + totalSlides + ": Executive Profile & Credentials");
+    setCurrentSlideTitle(
+      "Slide 1 of " + totalSlides + ": Executive Profile & Credentials",
+    );
     setErrorMessage("");
 
     try {
@@ -232,7 +257,9 @@ export const PortfolioPdfExporter = ({
       // 2. Wait for offscreen full-width desktop container to render
       await new Promise((resolve) => setTimeout(resolve, 800));
 
-      const captureContainer = document.getElementById("pdf-desktop-capture-container");
+      const captureContainer = document.getElementById(
+        "pdf-desktop-capture-container",
+      );
       if (!captureContainer) {
         throw new Error("Desktop capture container not found.");
       }
@@ -265,7 +292,14 @@ export const PortfolioPdfExporter = ({
         pdf.rect(0, 0, 960, 540, "F");
 
         // Fit screenshot in content area
-        addFitImage(pdf, heroCanvas, heroCanvas.toDataURL("image/jpeg", 0.95), 960, 488, 27);
+        addFitImage(
+          pdf,
+          heroCanvas,
+          heroCanvas.toDataURL("image/jpeg", 0.95),
+          960,
+          488,
+          27,
+        );
 
         // Institutional Top Header and Bottom Footer (Mild & Elegant)
         drawInstitutionalHeaderFooter(pdf, {
@@ -285,7 +319,9 @@ export const PortfolioPdfExporter = ({
         const slideNum = i + 2;
 
         setCurrentSlideIndex(slideNum);
-        setCurrentSlideTitle(`Slide ${slideNum} of ${totalSlides}: ${modTitle}`);
+        setCurrentSlideTitle(
+          `Slide ${slideNum} of ${totalSlides}: ${modTitle}`,
+        );
         setProgressPercent(Math.round(((i + 1) / totalSlides) * 100));
 
         // Yield to browser UI thread
@@ -311,7 +347,14 @@ export const PortfolioPdfExporter = ({
           pdf.rect(0, 0, 960, 540, "F");
 
           // Fit screenshot in content area
-          addFitImage(pdf, modCanvas, modCanvas.toDataURL("image/jpeg", 0.95), 960, 488, 27);
+          addFitImage(
+            pdf,
+            modCanvas,
+            modCanvas.toDataURL("image/jpeg", 0.95),
+            960,
+            488,
+            27,
+          );
 
           // Institutional Top Header and Bottom Footer (Mild & Elegant)
           drawInstitutionalHeaderFooter(pdf, {
@@ -342,7 +385,9 @@ export const PortfolioPdfExporter = ({
       try {
         window.open(blobUrl, "_blank");
       } catch (e) {
-        console.warn("New tab blocked by popup blocker, download triggered directly.");
+        console.warn(
+          "New tab blocked by popup blocker, download triggered directly.",
+        );
       }
 
       setIsGenerating(false);
@@ -350,7 +395,9 @@ export const PortfolioPdfExporter = ({
     } catch (err) {
       console.error("PDF Export error:", err);
       setIsGenerating(false);
-      setErrorMessage(err.message || "Failed to generate PDF. Please try again.");
+      setErrorMessage(
+        err.message || "Failed to generate PDF. Please try again.",
+      );
     }
   };
 
@@ -412,7 +459,8 @@ export const PortfolioPdfExporter = ({
                 <Loader2 size={24} className="animate-spin shrink-0" />
                 <div>
                   <div className="font-bold text-sm text-slate-900">
-                    Capturing High-Resolution Slides ({currentSlideIndex} of {totalSlides})
+                    Capturing High-Resolution Slides ({currentSlideIndex} of{" "}
+                    {totalSlides})
                   </div>
                   <div className="text-xs text-slate-500 truncate max-w-[340px]">
                     {currentSlideTitle}
@@ -429,15 +477,20 @@ export const PortfolioPdfExporter = ({
                   />
                 </div>
                 <div className="flex justify-between items-center text-[11px] text-slate-400 font-mono">
-                  <span>Adding Operating Media institutional accreditation...</span>
-                  <span className="font-bold text-slate-700">{progressPercent}%</span>
+                  <span>
+                    Adding Operating Media institutional accreditation...
+                  </span>
+                  <span className="font-bold text-slate-700">
+                    {progressPercent}%
+                  </span>
                 </div>
               </div>
 
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/80 text-[11px] text-slate-600 flex items-center space-x-2">
                 <Sparkles size={14} className="text-amber-500 shrink-0" />
                 <span>
-                  Embedding official Operating Media header & footer accreditation on 16:9 widescreen slides.
+                  Embedding official Operating Media header & footer
+                  accreditation on 16:9 widescreen slides.
                 </span>
               </div>
             </div>
@@ -455,7 +508,8 @@ export const PortfolioPdfExporter = ({
                     Presentation PDF Ready!
                   </div>
                   <div className="text-xs text-slate-500">
-                    Captured {totalSlides} widescreen slides with Operating Media institutional verification.
+                    Captured {totalSlides} widescreen slides with Operating
+                    Media institutional verification.
                   </div>
                 </div>
               </div>
@@ -463,19 +517,27 @@ export const PortfolioPdfExporter = ({
               <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-xs">
                 <div className="flex items-center justify-between text-slate-500">
                   <span>Student Candidate:</span>
-                  <span className="font-bold text-slate-800">{student.name || "Student"}</span>
+                  <span className="font-bold text-slate-800">
+                    {student.name || "Student"}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between text-slate-500">
                   <span>Institution:</span>
-                  <span className="font-bold text-blue-600">Operating Media Academy</span>
+                  <span className="font-bold text-blue-600">
+                    Operating Media Academy
+                  </span>
                 </div>
                 <div className="flex items-center justify-between text-slate-500">
                   <span>Total Slides:</span>
-                  <span className="font-bold text-slate-800">{totalSlides} Slides (16:9)</span>
+                  <span className="font-bold text-slate-800">
+                    {totalSlides} Slides (16:9)
+                  </span>
                 </div>
                 <div className="flex items-center justify-between text-slate-500">
                   <span>File Name:</span>
-                  <span className="font-bold text-blue-600 truncate max-w-[200px]">{pdfFileName}</span>
+                  <span className="font-bold text-blue-600 truncate max-w-[200px]">
+                    {pdfFileName}
+                  </span>
                 </div>
               </div>
 
