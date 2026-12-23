@@ -252,7 +252,7 @@ export const InfiniteCardMarquee = ({
         type="button"
         onClick={() => scrollByAmount(-400)}
         aria-label="Scroll Left"
-        className="absolute -left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center opacity-0 group-hover/marquee:opacity-100 transition-all hover:scale-105 hover:bg-slate-50 cursor-pointer"
+        className="absolute left-1 sm:-left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center opacity-0 group-hover/marquee:opacity-100 transition-all hover:scale-105 hover:bg-slate-50 cursor-pointer"
       >
         <ChevronLeft size={20} />
       </button>
@@ -277,7 +277,7 @@ export const InfiniteCardMarquee = ({
         type="button"
         onClick={() => scrollByAmount(400)}
         aria-label="Scroll Right"
-        className="absolute -right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center opacity-0 group-hover/marquee:opacity-100 transition-all hover:scale-105 hover:bg-slate-50 cursor-pointer"
+        className="absolute right-1 sm:-right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center opacity-0 group-hover/marquee:opacity-100 transition-all hover:scale-105 hover:bg-slate-50 cursor-pointer"
       >
         <ChevronRight size={20} />
       </button>

@@ -198,7 +198,7 @@ export const Module03SocialOrganic = ({
                     renderItem={(profile, pIdx) => (
                       <div
                         key={profile.id || pIdx}
-                        className="w-[360px] sm:w-[420px] lg:w-[450px] h-full bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between group hover:shadow-md transition-shadow relative shrink-0"
+                        className="w-[310px] sm:w-[420px] lg:w-[450px] h-full bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between group hover:shadow-md transition-shadow relative shrink-0"
                       >
                         {/* Header Navy Banner */}
                         <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">

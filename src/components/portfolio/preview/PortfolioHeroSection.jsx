@@ -250,7 +250,7 @@ export const PortfolioHeroSection = ({
 
         {/* Dynamic theme ambient glow orbs */}
         <div
-          className="absolute top-10 right-10 w-96 h-96 rounded-full blur-3xl pointer-events-none opacity-15"
+          className="absolute top-10 right-4 sm:right-10 w-64 h-64 sm:w-96 sm:h-96 rounded-full blur-3xl pointer-events-none opacity-15"
           style={{ backgroundColor: theme.primary }}
         />
         <div

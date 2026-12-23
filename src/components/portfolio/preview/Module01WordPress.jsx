@@ -227,7 +227,7 @@ export const Module01WordPress = ({
                       return (
                         <div
                           key={proj.id || pIdx}
-                          className="w-[360px] sm:w-[420px] lg:w-[460px] h-full bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden flex flex-col justify-between group relative shrink-0"
+                          className="w-[310px] sm:w-[420px] lg:w-[460px] h-full bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden flex flex-col justify-between group relative shrink-0"
                         >
                           {/* Mac Chrome Header */}
                           <div className="bg-slate-900 text-slate-300 px-4 py-2.5 flex items-center justify-between border-b border-slate-800">

@@ -252,7 +252,7 @@ export const Module10VideoEditing = ({
                     renderItem={(reel, rIdx) => (
                       <div
                         key={reel.id || rIdx}
-                        className="w-[380px] sm:w-[440px] lg:w-[480px] h-full bg-slate-900 text-white rounded-2xl border border-slate-800 overflow-hidden shadow-md flex flex-col justify-between group relative shrink-0"
+                        className="w-[310px] sm:w-[440px] lg:w-[480px] h-full bg-slate-900 text-white rounded-2xl border border-slate-800 overflow-hidden shadow-md flex flex-col justify-between group relative shrink-0"
                       >
                         {/* Video Thumbnail Area */}
                         <div
