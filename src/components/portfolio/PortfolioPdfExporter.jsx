@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { MODULES_CATALOG } from "./portfolioData";
 import { PortfolioPreview } from "./PortfolioPreview";
+import { uploadPortfolioSnapshot } from "./portfolioPublishUtils";
 import logoHorizontalDarkImg from "../../assets/logo-horizontal-dark.png";
 import logoHorizontalImg from "../../assets/logo-horizontal.png";
 
@@ -200,6 +201,8 @@ export const PortfolioPdfExporter = ({
   moduleOrder = [],
   isOpen,
   onClose,
+  allowPublish = false,
+  onPublished = null,
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
@@ -207,8 +210,12 @@ export const PortfolioPdfExporter = ({
   const [currentSlideTitle, setCurrentSlideTitle] = useState("");
   const [isCompleted, setIsCompleted] = useState(false);
   const [pdfBlobUrl, setPdfBlobUrl] = useState(null);
+  const [pdfBlobData, setPdfBlobData] = useState(null);
   const [pdfFileName, setPdfFileName] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [publishStatus, setPublishStatus] = useState("idle"); // idle | saving | saved | error
+  const [publishError, setPublishError] = useState("");
+  const [publishedMeta, setPublishedMeta] = useState(null);
 
   const student = portfolioData?.student || {};
 
@@ -234,8 +241,38 @@ export const PortfolioPdfExporter = ({
       setProgressPercent(0);
       setCurrentSlideIndex(0);
       setErrorMessage("");
+      setPublishStatus("idle");
+      setPublishError("");
+      setPublishedMeta(null);
+      setPdfBlobData(null);
     }
   }, [isOpen]);
+
+  const performPublishUpload = async (blob, fileName) => {
+    if (!allowPublish || !blob) return;
+    setPublishStatus("saving");
+    setPublishError("");
+    try {
+      const result = await uploadPortfolioSnapshot({
+        pdfBlob: blob,
+        fileName,
+        portfolioData,
+        theme,
+        moduleVisibility,
+        moduleOrder,
+      });
+      setPublishStatus("saved");
+      setPublishedMeta(result);
+      if (typeof onPublished === "function") {
+        onPublished(result);
+      }
+    } catch (uploadErr) {
+      setPublishStatus("error");
+      setPublishError(
+        uploadErr?.message || "Could not save portfolio to your account."
+      );
+    }
+  };
 
   const startExport = async () => {
     setIsGenerating(true);
@@ -377,6 +414,7 @@ export const PortfolioPdfExporter = ({
       const blob = pdf.output("blob");
       const blobUrl = URL.createObjectURL(blob);
       setPdfBlobUrl(blobUrl);
+      setPdfBlobData(blob);
 
       // Direct download
       pdf.save(fileName);
@@ -392,6 +430,11 @@ export const PortfolioPdfExporter = ({
 
       setIsGenerating(false);
       setIsCompleted(true);
+
+      // Owner-only upload to backend after download (never runs for public visitors)
+      if (allowPublish) {
+        await performPublishUpload(blob, fileName);
+      }
     } catch (err) {
       console.error("PDF Export error:", err);
       setIsGenerating(false);
@@ -539,6 +582,41 @@ export const PortfolioPdfExporter = ({
                     {pdfFileName}
                   </span>
                 </div>
+                {allowPublish && publishStatus !== "idle" && (
+                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                    <span className="text-slate-500">Account Sync:</span>
+                    {publishStatus === "saving" && (
+                      <span className="inline-flex items-center gap-1.5 font-bold text-blue-600">
+                        <Loader2 size={13} className="animate-spin" />
+                        <span>Saving to your account...</span>
+                      </span>
+                    )}
+                    {publishStatus === "saved" && (
+                      <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                        <CheckCircle2 size={13} />
+                        <span>
+                          Saved to your account
+                          {publishedMeta?.pdfSize
+                            ? ` (${(publishedMeta.pdfSize / (1024 * 1024)).toFixed(1)} MB)`
+                            : ""}
+                        </span>
+                      </span>
+                    )}
+                    {publishStatus === "error" && (
+                      <button
+                        type="button"
+                        onClick={() => performPublishUpload(pdfBlobData, pdfFileName)}
+                        className="font-bold text-rose-600 underline cursor-pointer"
+                        title={publishError}
+                      >
+                        Failed — Retry
+                      </button>
+                    )}
+                  </div>
+                )}
+                {allowPublish && publishStatus === "error" && publishError && (
+                  <p className="text-[11px] text-rose-600">{publishError}</p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">

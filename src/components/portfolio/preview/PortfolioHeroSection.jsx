@@ -21,6 +21,7 @@ export const PortfolioHeroSection = ({
   theme,
   isEditable,
   isStandalone,
+  isEmbedMobile = false,
   navItems,
   portfolioData,
   onChange,
@@ -212,15 +213,18 @@ export const PortfolioHeroSection = ({
           )}
 
           {/* Right Action Buttons */}
+          {!isEmbedMobile && (
           <div className="flex items-center space-x-1.5 sm:space-x-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsPdfExportOpen(true)}
-              className="inline-flex items-center p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200 cursor-pointer shadow-2xs"
-              title="Save / Print Portfolio as PDF"
-            >
-              <Printer size={15} />
-            </button>
+            {isEditable && (
+              <button
+                type="button"
+                onClick={() => setIsPdfExportOpen(true)}
+                className="inline-flex items-center p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200 cursor-pointer shadow-2xs"
+                title="Save / Print Portfolio as PDF"
+              >
+                <Printer size={15} />
+              </button>
+            )}
 
             <button
               type="button"
@@ -233,6 +237,7 @@ export const PortfolioHeroSection = ({
               <span>Get in Touch</span>
             </button>
           </div>
+          )}
         </div>
       </header>
 
@@ -503,7 +508,7 @@ export const PortfolioHeroSection = ({
                         <div className="text-[11px] text-slate-400">Meta · Google · HubSpot · Shopify</div>
                       </div>
                     </div>
-                    {isEditable && onOpenCustomizer && (
+                    {isEditable && !isEmbedMobile && onOpenCustomizer && (
                       <button
                         type="button"
                         onClick={onOpenCustomizer}

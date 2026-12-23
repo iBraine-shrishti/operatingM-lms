@@ -14,6 +14,10 @@ import { PortfolioFormEditor } from "../components/portfolio/PortfolioFormEditor
 import { PortfolioPreview } from "../components/portfolio/PortfolioPreview";
 import { PortfolioPdfExporter } from "../components/portfolio/PortfolioPdfExporter";
 import {
+  fetchMyPortfolioStatus,
+  findModulesWithSampleData,
+} from "../components/portfolio/portfolioPublishUtils";
+import {
   Sparkles,
   Download,
   RotateCcw,
@@ -31,8 +35,25 @@ import {
 export const PortfolioBuilderPage = () => {
   const { currentUser, crmProfile, crmBatch, crmCertificates } = useAuth();
   const { showToast } = useToast();
+  const studentScopeId = String(
+    crmProfile?.id || currentUser?.crmAdmissionId || currentUser?.id || "guest"
+  )
+    .replace(/^std-/i, "")
+    .trim();
+  const dataKey = `om_lms_portfolio_data_${studentScopeId}`;
+  const themeKey = `om_lms_portfolio_theme_${studentScopeId}`;
+  const modulesKey = `om_lms_portfolio_modules_${studentScopeId}`;
+  const publicIdKey = `om_lms_portfolio_public_id_${studentScopeId}`;
 
-  // 1. Portfolio Data State (deep merge with defaults to prevent broken states from older localStorage data)
+  const [publicId, setPublicId] = useState(() => {
+    try {
+      return localStorage.getItem(publicIdKey) || "";
+    } catch {
+      return "";
+    }
+  });
+
+  // 1. Portfolio Data State (strictly student-scoped localStorage — never shared across accounts)
   const [portfolioData, setPortfolioData] = useState(() => {
     const defaultData = createInitialPortfolioData(
       currentUser,
@@ -41,10 +62,7 @@ export const PortfolioBuilderPage = () => {
       crmCertificates
     );
     try {
-      const sid = crmProfile?.id || currentUser?.id || "default";
-      const saved =
-        localStorage.getItem(`om_lms_portfolio_data_${sid}`) ||
-        localStorage.getItem("om_lms_portfolio_data");
+      const saved = localStorage.getItem(dataKey);
       if (saved) {
         const parsed = JSON.parse(saved);
         const savedStudent = parsed.student || {};
@@ -116,19 +134,19 @@ export const PortfolioBuilderPage = () => {
     return defaultData;
   });
 
-  // 2. Theme State
+  // 2. Theme State (strictly student-scoped)
   const [theme, setTheme] = useState(() => {
     try {
-      const saved = localStorage.getItem("om_lms_portfolio_theme");
+      const saved = localStorage.getItem(themeKey);
       if (saved) return JSON.parse(saved);
     } catch (e) {}
     return PORTFOLIO_THEMES[0];
   });
 
-  // 3. Modules Visibility State
+  // 3. Modules Visibility State (strictly student-scoped)
   const [moduleVisibility, setModuleVisibility] = useState(() => {
     try {
-      const saved = localStorage.getItem("om_lms_portfolio_modules");
+      const saved = localStorage.getItem(modulesKey);
       if (saved) return JSON.parse(saved);
     } catch (e) {}
     return {
@@ -147,6 +165,24 @@ export const PortfolioBuilderPage = () => {
       performanceMarketing: true,
     };
   });
+
+  // Load published shareToken/publicId from authenticated owner endpoint
+  useEffect(() => {
+    if (!studentScopeId || studentScopeId === "guest") return;
+    let active = true;
+    fetchMyPortfolioStatus()
+      .then((res) => {
+        if (!active || !res?.published || !res.publicId) return;
+        setPublicId(res.publicId);
+        try {
+          localStorage.setItem(publicIdKey, res.publicId);
+        } catch {}
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [studentScopeId, publicIdKey]);
 
   // 4. View Mode: "split" | "edit" | "preview"
   const [viewMode, setViewMode] = useState("split");
@@ -258,9 +294,7 @@ export const PortfolioBuilderPage = () => {
             student: updatedStudent,
           };
           try {
-            const sid = crmProfile?.id || currentUser?.id || "default";
-            localStorage.setItem(`om_lms_portfolio_data_${sid}`, JSON.stringify(updated));
-            localStorage.setItem("om_lms_portfolio_data", JSON.stringify(updated));
+            localStorage.setItem(dataKey, JSON.stringify(updated));
           } catch (e) {}
           return updated;
         }
@@ -282,20 +316,18 @@ export const PortfolioBuilderPage = () => {
     crmBatch?.branch,
   ]);
 
-  // Save changes to localStorage
+  // Save changes strictly to student-scoped localStorage
   const handleDataChange = (updated) => {
     setPortfolioData(updated);
     try {
-      const sid = crmProfile?.id || currentUser?.id || "default";
-      localStorage.setItem(`om_lms_portfolio_data_${sid}`, JSON.stringify(updated));
-      localStorage.setItem("om_lms_portfolio_data", JSON.stringify(updated));
+      localStorage.setItem(dataKey, JSON.stringify(updated));
     } catch (e) {}
   };
 
   const handleThemeChange = (newTheme) => {
     setTheme(newTheme);
     try {
-      localStorage.setItem("om_lms_portfolio_theme", JSON.stringify(newTheme));
+      localStorage.setItem(themeKey, JSON.stringify(newTheme));
     } catch (e) {}
     showToast(`Portfolio theme updated to "${newTheme.name}"`, "success", "Theme Changed");
   };
@@ -304,7 +336,7 @@ export const PortfolioBuilderPage = () => {
     setModuleVisibility((prev) => {
       const updated = { ...prev, [modId]: prev[modId] === false ? true : false };
       try {
-        localStorage.setItem("om_lms_portfolio_modules", JSON.stringify(updated));
+        localStorage.setItem(modulesKey, JSON.stringify(updated));
       } catch (e) {}
       return updated;
     });
@@ -323,11 +355,31 @@ export const PortfolioBuilderPage = () => {
       setModuleVisibility({});
       setTheme(PORTFOLIO_THEMES[0]);
       try {
-        localStorage.setItem("om_lms_portfolio_data", JSON.stringify(fresh));
-        localStorage.setItem("om_lms_portfolio_theme", JSON.stringify(PORTFOLIO_THEMES[0]));
+        localStorage.setItem(dataKey, JSON.stringify(fresh));
+        localStorage.setItem(themeKey, JSON.stringify(PORTFOLIO_THEMES[0]));
+        localStorage.setItem(modulesKey, JSON.stringify({}));
       } catch (e) {}
       showToast("Portfolio reset to default student credentials", "info", "Reset Complete");
     }
+  };
+
+  const getShareUrl = () => {
+    const shareId = publicId || (studentScopeId !== "guest" ? studentScopeId : "");
+    return shareId
+      ? `${window.location.origin}/portfolio-live?student_id=${encodeURIComponent(shareId)}`
+      : `${window.location.origin}/portfolio-live`;
+  };
+
+  const handleStartPublishExport = () => {
+    const sampleHits = findModulesWithSampleData(portfolioData, moduleVisibility);
+    if (sampleHits.length > 0) {
+      const listText = sampleHits.map((m) => `• ${m.title}`).join("\n");
+      const proceed = window.confirm(
+        `These visible modules still contain default sample data:\n\n${listText}\n\nClick Cancel to edit or hide them, or OK to publish & export anyway.`
+      );
+      if (!proceed) return;
+    }
+    setIsPdfExportOpen(true);
   };
 
   // Export JSON Backup
@@ -480,9 +532,9 @@ export const PortfolioBuilderPage = () => {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setIsPdfExportOpen(true)}
+            onClick={handleStartPublishExport}
             className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
-            title="Download Full Portfolio as 16:9 Presentation PDF"
+            title="Download Full Portfolio as 16:9 Presentation PDF & Save to Your Account"
           >
             <Printer size={13} />
             <span>Save / Print Portfolio</span>
@@ -490,7 +542,7 @@ export const PortfolioBuilderPage = () => {
 
           <button
             type="button"
-            onClick={() => window.open("/portfolio-live", "_blank")}
+            onClick={() => window.open(getShareUrl(), "_blank")}
             className="px-3 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center space-x-1.5 transition-colors cursor-pointer"
           >
             <ExternalLink size={13} />
@@ -500,9 +552,15 @@ export const PortfolioBuilderPage = () => {
           <button
             type="button"
             onClick={() => {
-              const url = window.location.origin + "/portfolio-live";
+              const url = getShareUrl();
               navigator.clipboard.writeText(url);
-              showToast("Portfolio live preview link copied to clipboard! Paste in any browser or tab.", "success", "Link Copied");
+              showToast(
+                publicId
+                  ? "Published portfolio link copied to clipboard!"
+                  : "Portfolio preview link copied. Click Save / Print Portfolio to publish it for mobile & recruiters.",
+                "success",
+                "Link Copied"
+              );
             }}
             className="px-3 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center space-x-1.5 transition-colors cursor-pointer"
           >
@@ -589,6 +647,20 @@ export const PortfolioBuilderPage = () => {
         theme={theme}
         moduleVisibility={moduleVisibility}
         moduleOrder={portfolioData.moduleOrder}
+        allowPublish={true}
+        onPublished={(res) => {
+          if (res?.publicId) {
+            setPublicId(res.publicId);
+            try {
+              localStorage.setItem(publicIdKey, res.publicId);
+            } catch {}
+            showToast(
+              "Portfolio PDF & snapshot saved to your account!",
+              "success",
+              "Published"
+            );
+          }
+        }}
       />
 
       {viewMode === "preview" && (

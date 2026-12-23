@@ -68,6 +68,7 @@ export const PortfolioPreview = ({
   onChange,
   onOpenCustomizer,
   isStandalone = false,
+  isEmbedMobile = false,
   isExportCapture = false,
   isContactOpen,
   onContactOpenChange,
@@ -284,13 +285,14 @@ export const PortfolioPreview = ({
 
   return (
     <PortfolioEditableContext.Provider value={isEditable}>
-      <div className="bg-slate-50 text-slate-900 min-h-screen font-sans selection:bg-amber-400 selection:text-slate-950">
+      <div className="bg-slate-50 text-slate-900 min-h-screen max-w-full overflow-x-hidden font-sans selection:bg-amber-400 selection:text-slate-950">
         {/* 1. TOPBAR HEADER & HERO SECTION */}
         <PortfolioHeroSection
           student={student}
           theme={theme}
           isEditable={isEditable}
           isStandalone={isStandalone}
+          isEmbedMobile={isEmbedMobile}
           navItems={navItems}
           portfolioData={portfolioData}
           onChange={onChange}
@@ -351,8 +353,8 @@ export const PortfolioPreview = ({
           onOpenContact={openContactModal}
         />
 
-        {/* 5. MODALS */}
-        {!isExportCapture && (
+        {/* 5. MODALS (Exporter is owner-only; never mounted for public visitors or embed mode) */}
+        {!isExportCapture && !isEmbedMobile && isEditable && (
           <PortfolioPdfExporter
             isOpen={isPdfExportOpen}
             onClose={() => setIsPdfExportOpen(false)}
@@ -360,6 +362,7 @@ export const PortfolioPreview = ({
             theme={theme}
             moduleVisibility={moduleVisibility}
             moduleOrder={moduleOrder}
+            allowPublish={true}
           />
         )}
 

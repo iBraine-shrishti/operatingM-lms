@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { StudentPageHeader } from "../components/student/StudentPageHeader";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { CRM_BASE_URL } from "../services/crmService";
 import {
   createInitialResumeData,
   TEMPLATES_CONFIG,
@@ -67,7 +68,57 @@ export const ResumeBuilderPage = () => {
     }
   }, [currentUser?.name, crmProfile?.name, crmBatch?.courseName]);
 
-  // Save changes to localStorage
+  const syncTimerRef = useRef(null);
+  const cleanStudentId = String(
+    crmProfile?.id || currentUser?.crmAdmissionId || currentUser?.id || ""
+  )
+    .replace(/^std-/i, "")
+    .trim();
+
+  const scheduleBackendSync = useCallback(
+    (nextData, nextTemplate, nextTheme, nextCustomColor) => {
+      if (!cleanStudentId) return;
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = setTimeout(() => {
+        const updatedAt = new Date().toISOString();
+        try {
+          localStorage.setItem("om_lms_resume_updated_at", updatedAt);
+        } catch (e) {}
+        fetch(
+          `${CRM_BASE_URL}/lms/public-showcase/${encodeURIComponent(cleanStudentId)}/`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              studentName:
+                nextData?.personalInfo?.fullName ||
+                currentUser?.name ||
+                "Student",
+              resume: {
+                ...nextData,
+                _templateId: nextTemplate,
+                _themeId: nextTheme,
+                _customColor:
+                  nextTheme === "custom" ? nextCustomColor || null : null,
+                _updatedAt: updatedAt,
+              },
+            }),
+          }
+        ).catch((err) => {
+          console.warn("Could not sync resume to backend:", err);
+        });
+      }, 1200);
+    },
+    [cleanStudentId, currentUser?.name]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    };
+  }, []);
+
+  // Save changes to localStorage + sync to backend
   const handleDataChange = (updated) => {
     setResumeData(updated);
     try {
@@ -75,6 +126,7 @@ export const ResumeBuilderPage = () => {
     } catch (e) {
       console.warn("Failed to persist resume:", e);
     }
+    scheduleBackendSync(updated, selectedTemplate, selectedThemeId, customColor);
   };
 
   // Reset to initial profile prefill
@@ -112,6 +164,7 @@ export const ResumeBuilderPage = () => {
   const handleTemplateChange = (templateId) => {
     setSelectedTemplate(templateId);
     localStorage.setItem("om_lms_resume_template", templateId);
+    scheduleBackendSync(resumeData, templateId, selectedThemeId, customColor);
   };
 
   // 3. Theme / Multi-tone Color State
@@ -123,7 +176,62 @@ export const ResumeBuilderPage = () => {
   const handleThemeChange = (themeId) => {
     setSelectedThemeId(themeId);
     localStorage.setItem("om_lms_resume_theme", themeId);
+    scheduleBackendSync(resumeData, selectedTemplate, themeId, customColor);
   };
+
+  // Hydrate newer resume from shared backend on mount (Web <-> Mobile sync)
+  useEffect(() => {
+    if (!cleanStudentId) return;
+    let active = true;
+    fetch(
+      `${CRM_BASE_URL}/lms/public-showcase/${encodeURIComponent(cleanStudentId)}/`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active || !json?.success || !json.resume) return;
+        const remote = json.resume;
+        const hasLocal = Boolean(localStorage.getItem("om_lms_resume_data"));
+        const remoteTs = remote._updatedAt
+          ? new Date(remote._updatedAt).getTime()
+          : 0;
+        const localRawTs = localStorage.getItem("om_lms_resume_updated_at");
+        const localTs = localRawTs ? new Date(localRawTs).getTime() : 0;
+
+        if (!hasLocal || (remoteTs > 0 && remoteTs > localTs)) {
+          setResumeData({
+            ...remote,
+            footerInfo: {
+              showPageNumber: true,
+              ...(remote.footerInfo || {}),
+              showLogo: remote.footerInfo?.showLogo ?? true,
+            },
+          });
+          if (remote._templateId) {
+            const nextTpl =
+              remote._templateId === "dual-arch-creative"
+                ? "modern-executive"
+                : remote._templateId;
+            setSelectedTemplate(nextTpl);
+            localStorage.setItem("om_lms_resume_template", nextTpl);
+          }
+          if (remote._themeId) {
+            setSelectedThemeId(remote._themeId);
+            localStorage.setItem("om_lms_resume_theme", remote._themeId);
+          }
+          if (remote._customColor) {
+            setCustomColor(remote._customColor);
+          }
+          localStorage.setItem("om_lms_resume_data", JSON.stringify(remote));
+          if (remote._updatedAt) {
+            localStorage.setItem("om_lms_resume_updated_at", remote._updatedAt);
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [cleanStudentId]);
 
   const activeTheme = getThemeById(selectedThemeId, customColor);
 
