@@ -67,6 +67,7 @@ export const PortfolioPreview = ({
   moduleVisibility = {},
   onChange,
   onOpenCustomizer,
+  onRequestPdfExport,
   isStandalone = false,
   isEmbedMobile = false,
   isExportCapture = false,
@@ -74,8 +75,12 @@ export const PortfolioPreview = ({
   onContactOpenChange,
 }) => {
   const defaultData = useMemo(() => createInitialPortfolioData(), []);
-  const student = portfolioData?.student || defaultData.student;
-  const modules = { ...defaultData.modules, ...(portfolioData?.modules || {}) };
+  const student = isStandalone
+    ? portfolioData?.student || {}
+    : portfolioData?.student || defaultData.student;
+  const modules = isStandalone
+    ? portfolioData?.modules || {}
+    : { ...defaultData.modules, ...(portfolioData?.modules || {}) };
   const moduleOrder =
     Array.isArray(portfolioData?.moduleOrder) && portfolioData.moduleOrder.length > 0
       ? portfolioData.moduleOrder
@@ -299,7 +304,11 @@ export const PortfolioPreview = ({
           onOpenImageModal={openImageModal}
           onOpenMedia={setActiveMediaItem}
           onOpenCustomizer={onOpenCustomizer}
-          onOpenPdfExport={() => setIsPdfExportOpen(true)}
+          onOpenPdfExport={() =>
+            typeof onRequestPdfExport === "function"
+              ? onRequestPdfExport()
+              : setIsPdfExportOpen(true)
+          }
           onOpenContact={openContactModal}
           scrollToSection={scrollToSection}
         />

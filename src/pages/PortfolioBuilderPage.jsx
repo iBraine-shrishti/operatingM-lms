@@ -374,10 +374,15 @@ export const PortfolioBuilderPage = () => {
     const sampleHits = findModulesWithSampleData(portfolioData, moduleVisibility);
     if (sampleHits.length > 0) {
       const listText = sampleHits.map((m) => `• ${m.title}`).join("\n");
-      const proceed = window.confirm(
-        `These visible modules still contain default sample data:\n\n${listText}\n\nClick Cancel to edit or hide them, or OK to publish & export anyway.`
+      window.alert(
+        `Please edit or hide these visible modules that still contain default sample data before publishing:\n\n${listText}`
       );
-      if (!proceed) return;
+      showToast(
+        `Edit or hide ${sampleHits.length} sample module(s) before publishing.`,
+        "warning",
+        "Sample Content Detected"
+      );
+      return;
     }
     setIsPdfExportOpen(true);
   };
@@ -621,6 +626,7 @@ export const PortfolioBuilderPage = () => {
               moduleVisibility={moduleVisibility}
               onChange={handleDataChange}
               onOpenCustomizer={() => setViewMode("edit")}
+              onRequestPdfExport={handleStartPublishExport}
             />
           </div>
         </div>
@@ -671,6 +677,7 @@ export const PortfolioBuilderPage = () => {
             moduleVisibility={moduleVisibility}
             onChange={handleDataChange}
             onOpenCustomizer={() => setViewMode("edit")}
+            onRequestPdfExport={handleStartPublishExport}
           />
         </div>
       )}
