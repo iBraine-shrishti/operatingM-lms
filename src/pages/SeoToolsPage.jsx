@@ -43,6 +43,19 @@ export const SeoToolsPage = () => {
 
   const tools = [
     {
+      id: "todo-list",
+      title: "To-Do List & Daily Task Manager",
+      shortName: "Task Manager",
+      badge: "Productivity",
+      description:
+        "Organize daily study goals, assignments, and SEO tasks with priorities, categories, and due dates.",
+      iconBg: "bg-blue-500/10 text-blue-600 border-blue-500/20",
+      accentBg: "bg-blue-600",
+      icon: CheckSquare,
+      features: ["Priority & Category Tags", "Due Date Tracking", "Auto-Synced Web & Mobile"],
+      component: <TodoListTool />,
+    },
+    {
       id: "case-converter",
       title: "Case Converter Tool",
       shortName: "Case Converter",
@@ -80,19 +93,6 @@ export const SeoToolsPage = () => {
       icon: Search,
       features: ["Live Google SERP Snippet Preview", "Optimal Character Warnings", "Instant HTML Meta Tag Export"],
       component: <MetaLengthCheckerTool />,
-    },
-    {
-      id: "todo-list",
-      title: "To-Do List & Daily Task Manager",
-      shortName: "Task Manager",
-      badge: "Productivity",
-      description:
-        "Organize daily study goals, assignments, and SEO tasks with priorities, categories, and due dates.",
-      iconBg: "bg-blue-500/10 text-blue-600 border-blue-500/20",
-      accentBg: "bg-blue-600",
-      icon: CheckSquare,
-      features: ["Priority & Category Tags", "Due Date Tracking", "Auto-Saved Locally"],
-      component: <TodoListTool />,
     },
     {
       id: "robots-txt-creator",

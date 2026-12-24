@@ -1865,7 +1865,13 @@ export const lmsService = {
         const data = await resp.json();
         if (data && data.success && Array.isArray(data.notes)) {
           const normalized = data.notes
-            .filter((n) => n.category !== "SYSTEM_JOB_ACCESS" && n.courseId !== "CRM_JOB_ACCESS")
+            .filter(
+              (n) =>
+                n.category !== "SYSTEM_JOB_ACCESS" &&
+                n.courseId !== "CRM_JOB_ACCESS" &&
+                n.category !== "SYSTEM_TODO_LIST" &&
+                n.courseId !== "SYSTEM_TODO_LIST"
+            )
             .map((n) => ({
               ...n,
               studentId: n.studentId || sId,
@@ -1892,6 +1898,87 @@ export const lmsService = {
       return all.filter((n) => lmsService.isNoteMatchingCourse(n, courseId));
     }
     return all;
+  },
+
+  fetchStudentTodos: async (studentId = null) => {
+    const sId = lmsService.getActiveStudentId(studentId);
+    if (!sId) return null;
+    try {
+      const url = `${CRM_BACKEND_API}/lms/notes/?student_id=${encodeURIComponent(sId)}`;
+      const resp = await fetch(url);
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data?.success && Array.isArray(data.notes)) {
+          const todoNote = data.notes.find(
+            (n) => n.category === "SYSTEM_TODO_LIST" || n.courseId === "SYSTEM_TODO_LIST"
+          );
+          if (todoNote) {
+            const parsed =
+              typeof todoNote.content === "string"
+                ? JSON.parse(todoNote.content || "[]")
+                : todoNote.content;
+            return {
+              dbId: todoNote.dbId || todoNote.id,
+              tasks: Array.isArray(parsed) ? parsed : [],
+            };
+          }
+          return { dbId: null, tasks: null };
+        }
+      }
+    } catch (err) {
+      console.warn("fetchStudentTodos error:", err);
+    }
+    return null;
+  },
+
+  saveStudentTodos: async (studentId, tasks, existingDbId = null) => {
+    const sId = lmsService.getActiveStudentId(studentId);
+    if (!sId) return null;
+    const rawJson = JSON.stringify(Array.isArray(tasks) ? tasks : []);
+    try {
+      let dbId = existingDbId;
+      if (!dbId) {
+        const check = await lmsService.fetchStudentTodos(sId);
+        dbId = check?.dbId || null;
+      }
+      if (dbId) {
+        const res = await fetch(`${CRM_BACKEND_API}/lms/notes/${encodeURIComponent(dbId)}/`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            student_id: sId,
+            course_id: "SYSTEM_TODO_LIST",
+            course_title: "Daily Task Manager",
+            lesson_title: "To-Do List Snapshot",
+            lesson_tag: "SEO_TOOL_TODO",
+            category: "SYSTEM_TODO_LIST",
+            content: rawJson,
+          }),
+        });
+        if (res.ok) return dbId;
+      }
+      const res = await fetch(`${CRM_BACKEND_API}/lms/notes/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_id: sId,
+          student_name: "",
+          course_id: "SYSTEM_TODO_LIST",
+          course_title: "Daily Task Manager",
+          lesson_title: "To-Do List Snapshot",
+          lesson_tag: "SEO_TOOL_TODO",
+          category: "SYSTEM_TODO_LIST",
+          content: rawJson,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        return data?.note?.dbId || data?.note?.id || data?.dbId || data?.id || true;
+      }
+    } catch (err) {
+      console.warn("saveStudentTodos error:", err);
+    }
+    return null;
   },
 
   fetchStudentJobAccess: async (studentId) => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   CheckSquare,
   Plus,
@@ -9,9 +9,12 @@ import {
   Circle,
   Clock,
   AlertCircle,
+  RefreshCw,
 } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import { lmsService } from "../../services/lmsService";
 
-const STORAGE_KEY = "om_lms_todo_tasks_v1";
+const BASE_STORAGE_KEY = "om_lms_todo_tasks_v1";
 
 const PRIORITIES = {
   high: { label: "High", badge: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20" },
@@ -20,11 +23,18 @@ const PRIORITIES = {
 };
 
 export const TodoListTool = () => {
+  const { currentUser, crmProfile } = useAuth();
+  const studentId = String(
+    crmProfile?.id || currentUser?.crmAdmissionId || currentUser?.id || ""
+  ).trim();
+  const storageKey = studentId ? `${BASE_STORAGE_KEY}_${studentId}` : BASE_STORAGE_KEY;
   const today = new Date().toISOString().split("T")[0];
+  const dbIdRef = useRef(null);
 
   const [tasks, setTasks] = useState(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved =
+        localStorage.getItem(storageKey) || localStorage.getItem(BASE_STORAGE_KEY);
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -35,14 +45,59 @@ export const TodoListTool = () => {
   const [priority, setPriority] = useState("medium");
   const [dueDate, setDueDate] = useState(today);
   const [error, setError] = useState("");
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const saveLocal = useCallback(
+    (next) => {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch (e) {
+        console.warn("Could not save tasks:", e);
+      }
+    },
+    [storageKey]
+  );
+
+  const syncFromServer = useCallback(async () => {
+    if (!studentId) return;
+    setIsSyncing(true);
+    try {
+      const remote = await lmsService.fetchStudentTodos(studentId);
+      if (remote) {
+        if (remote.dbId) dbIdRef.current = remote.dbId;
+        if (Array.isArray(remote.tasks)) {
+          setTasks(remote.tasks);
+          saveLocal(remote.tasks);
+        } else {
+          // Push existing local tasks once if server doesn't have any yet
+          const localRaw = localStorage.getItem(storageKey);
+          const localParsed = localRaw ? JSON.parse(localRaw) : [];
+          if (Array.isArray(localParsed) && localParsed.length > 0) {
+            const newId = await lmsService.saveStudentTodos(studentId, localParsed, null);
+            if (newId && newId !== true) dbIdRef.current = newId;
+          }
+        }
+      }
+    } catch {
+      // keep local copy offline
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [studentId, storageKey, saveLocal]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-    } catch (e) {
-      console.warn("Could not save tasks:", e);
+    syncFromServer();
+  }, [syncFromServer]);
+
+  const persistAndSync = (next) => {
+    setTasks(next);
+    saveLocal(next);
+    if (studentId) {
+      lmsService.saveStudentTodos(studentId, next, dbIdRef.current).then((resId) => {
+        if (resId && resId !== true) dbIdRef.current = resId;
+      });
     }
-  }, [tasks]);
+  };
 
   const handleAddTask = (e) => {
     e.preventDefault();
@@ -57,7 +112,7 @@ export const TodoListTool = () => {
     }
 
     setError("");
-    setTasks((prev) => [
+    const next = [
       {
         id: Date.now().toString(),
         title: trimmed,
@@ -67,23 +122,27 @@ export const TodoListTool = () => {
         completed: false,
         createdAt: new Date().toISOString(),
       },
-      ...prev,
-    ]);
+      ...tasks,
+    ];
+    persistAndSync(next);
     setTitle("");
   };
 
   const toggleTask = (id) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
+    const next = tasks.map((t) =>
+      t.id === id ? { ...t, completed: !t.completed } : t
     );
+    persistAndSync(next);
   };
 
   const deleteTask = (id) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
+    const next = tasks.filter((t) => t.id !== id);
+    persistAndSync(next);
   };
 
   const clearCompleted = () => {
-    setTasks((prev) => prev.filter((t) => !t.completed));
+    const next = tasks.filter((t) => !t.completed);
+    persistAndSync(next);
   };
 
   const pendingTasks = tasks
@@ -235,6 +294,17 @@ export const TodoListTool = () => {
               className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-slate-700 dark:text-slate-200 font-semibold"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={syncFromServer}
+            disabled={isSyncing}
+            className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 font-semibold cursor-pointer disabled:opacity-60"
+            title="Sync tasks with Mobile & Web account"
+          >
+            <RefreshCw size={12} className={isSyncing ? "animate-spin" : ""} />
+            <span>{isSyncing ? "Syncing..." : "Sync"}</span>
+          </button>
         </div>
 
         {error && (
