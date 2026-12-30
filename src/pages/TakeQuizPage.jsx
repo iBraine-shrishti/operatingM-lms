@@ -230,48 +230,67 @@ export const TakeQuizPage = () => {
       isPassed,
       correctCount,
       totalCount: questions.length,
-      wrongCount: questions.length - correctCount,
+      wrongCount: answeredCount - correctCount,
       unansweredCount,
       selectedAnswers,
       timeSpent: timeSpentStr,
     });
 
-    // Also persist directly to dedicated cache key
-    try {
-      const attemptsCache = JSON.parse(localStorage.getItem("om_lms_quiz_attempts_cache") || "{}");
-      const attemptData = {
-        status: isPassed ? "passed" : "failed",
-        score: calculatedPercentage,
-        completedDate: new Date().toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }),
-        timeSpent: timeSpentStr,
-        isPassed,
-      };
-      if (quiz.id) attemptsCache[String(quiz.id)] = attemptData;
-      if (quiz.numericId) attemptsCache[String(quiz.numericId)] = attemptData;
-      localStorage.setItem("om_lms_quiz_attempts_cache", JSON.stringify(attemptsCache));
-    } catch (e) {}
-
-    // POST to live CRM backend
+    // Resolve student identity once for scoped cache & backend POST
+    let studentId = "";
+    let studentName = "Student";
     try {
       const studentUser = JSON.parse(localStorage.getItem("om_lms_student_user") || "{}");
       const cachedProfile = JSON.parse(localStorage.getItem("om_lms_crm_cached_profile") || "{}");
-      const studentId = studentUser.id || studentUser.student_id || cachedProfile.id || cachedProfile.crmAdmissionId || "";
-      const studentName = studentUser.name || studentUser.full_name || cachedProfile.name || "Student";
-      const baseApi = CRM_BACKEND_API || "https://crm.dmsoi.org/api";
-      const targetId = quiz.numericId || quiz.id;
+      studentId = studentUser.id || studentUser.student_id || cachedProfile.id || cachedProfile.crmAdmissionId || "";
+      studentName = studentUser.name || studentUser.full_name || cachedProfile.name || "Student";
+    } catch (e) {}
 
-      fetch(`${baseApi}/lms/student/quizzes/${targetId}/submit/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          student_id: studentId,
-          student_name: studentName,
-          answers: selectedAnswers,
+    // Persist strictly to student-scoped cache key to avoid cross-account bleed
+    if (studentId) {
+      try {
+        const scopedKey = `om_lms_quiz_attempts_cache_${String(studentId).replace(/^std-/, "")}`;
+        const attemptsCache = JSON.parse(localStorage.getItem(scopedKey) || "{}");
+        const attemptData = {
+          status: isPassed ? "passed" : "failed",
           score: calculatedPercentage,
-          percentage: calculatedPercentage,
-          time_spent_seconds: (quiz?.durationMinutes || 20) * 60 - timeRemaining,
-        }),
-      }).catch((err) => console.warn("Backend quiz attempt submission error:", err));
+          completedDate: new Date().toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }),
+          timeSpent: timeSpentStr,
+          isPassed,
+        };
+        if (quiz.id) attemptsCache[String(quiz.id)] = attemptData;
+        if (quiz.numericId) attemptsCache[String(quiz.numericId)] = attemptData;
+        localStorage.setItem(scopedKey, JSON.stringify(attemptsCache));
+      } catch (e) {}
+    }
+
+    // POST to live CRM backend
+    try {
+      const baseApi = CRM_BACKEND_API;
+      const targetId = quiz.numericId || quiz.id;
+      if (baseApi && targetId) {
+        fetch(`${baseApi}/lms/student/quizzes/${targetId}/submit/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            student_id: studentId,
+            student_name: studentName,
+            answers: selectedAnswers,
+            score: calculatedPercentage,
+            percentage: calculatedPercentage,
+            passed: isPassed,
+            total_questions: questions.length,
+            time_spent_seconds: (quiz?.durationMinutes || 20) * 60 - timeRemaining,
+            submitted_at: new Date().toISOString(),
+          }),
+        })
+          .then((res) => {
+            if (!res.ok) {
+              console.warn("Backend quiz submission returned status:", res.status);
+            }
+          })
+          .catch((err) => console.warn("Backend quiz attempt submission error:", err));
+      }
     } catch (e) {
       console.warn("Quiz submission network trigger error:", e);
     }

@@ -12,6 +12,7 @@ import {
   Sparkles,
   CheckCircle2,
   FileCheck2,
+  AlertCircle,
 } from "lucide-react";
 import { CourseBadge } from "../common/CourseBadge";
 import { AssessmentStatusBadge } from "../common/AssessmentStatusBadge";
@@ -207,7 +208,7 @@ export const AssessmentCard = ({
 
           {/* Title */}
           <h3
-            onClick={() => (isGraded ? onSecondaryAction?.(data) : onAction?.(data))}
+            onClick={() => (isApproved ? onSecondaryAction?.(data) : onAction?.(data))}
             className="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-[#2563eb] dark:group-hover:text-blue-400 transition-colors leading-snug cursor-pointer"
           >
             {data.title}

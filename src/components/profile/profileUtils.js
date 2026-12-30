@@ -329,16 +329,15 @@ export const mapStudentDataFromCrm = (crm, user) => {
     (source.registration_date
       ? crmService.formatDate(source.registration_date)
       : admissionDate);
-  const dob = source.dob || "25 Jun 1994";
-  const gender = source.gender || "Male";
-  const maritalStatus = source.maritalStatus || source.status || "Single";
-  const email = source.email || user?.email || "ram@lmsoperatingmedia.org";
-  const mobile = source.mobile || source.phone || user?.phone || "+91 73047 48384";
-  const address =
-    source.address || "Pawar Chawl Kadam wadi Marol Pipeline Andheri E";
-  const city = source.city || "Mumbai";
-  const state = source.state || "Maharashtra";
-  const pincode = source.pincode || "400059";
+  const dob = source.dob || "Not provided";
+  const gender = source.gender || "Not provided";
+  const maritalStatus = source.maritalStatus || source.status || "Not provided";
+  const email = source.email || user?.email || "";
+  const mobile = source.mobile || source.phone || user?.phone || "";
+  const address = source.address || "";
+  const city = source.city || "";
+  const state = source.state || "";
+  const pincode = source.pincode || "";
   const country = source.country || "India";
 
   // Dynamic faculty lead resolution based on student batch/branch:

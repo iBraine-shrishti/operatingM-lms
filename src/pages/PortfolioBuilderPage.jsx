@@ -352,12 +352,15 @@ export const PortfolioBuilderPage = () => {
         crmCertificates
       );
       setPortfolioData(fresh);
-      setModuleVisibility({});
+      const allVisible = Object.fromEntries(
+        (fresh.moduleOrder || []).map((id) => [id, true])
+      );
+      setModuleVisibility(allVisible);
       setTheme(PORTFOLIO_THEMES[0]);
       try {
         localStorage.setItem(dataKey, JSON.stringify(fresh));
         localStorage.setItem(themeKey, JSON.stringify(PORTFOLIO_THEMES[0]));
-        localStorage.setItem(modulesKey, JSON.stringify({}));
+        localStorage.setItem(modulesKey, JSON.stringify(allVisible));
       } catch (e) {}
       showToast("Portfolio reset to default student credentials", "info", "Reset Complete");
     }

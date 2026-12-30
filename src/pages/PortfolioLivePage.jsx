@@ -22,7 +22,9 @@ export const PortfolioLivePage = () => {
     if (isPublicLookup) return null;
     const defaultData = createInitialPortfolioData(currentUser, crmProfile, crmBatch);
     try {
-      const sid = String(crmProfile?.id || currentUser?.crmAdmissionId || currentUser?.id || "").trim();
+      const sid = String(crmProfile?.id || currentUser?.crmAdmissionId || currentUser?.id || "")
+        .replace(/^std-/i, "")
+        .trim();
       const saved = sid ? localStorage.getItem(`om_lms_portfolio_data_${sid}`) : null;
       if (saved) {
         const parsed = JSON.parse(saved);
@@ -44,7 +46,9 @@ export const PortfolioLivePage = () => {
   const [theme, setTheme] = useState(() => {
     if (isPublicLookup) return PORTFOLIO_THEMES[0];
     try {
-      const sid = String(crmProfile?.id || currentUser?.crmAdmissionId || currentUser?.id || "").trim();
+      const sid = String(crmProfile?.id || currentUser?.crmAdmissionId || currentUser?.id || "")
+        .replace(/^std-/i, "")
+        .trim();
       const saved = sid ? localStorage.getItem(`om_lms_portfolio_theme_${sid}`) : null;
       if (saved) return JSON.parse(saved);
     } catch {}
@@ -54,7 +58,9 @@ export const PortfolioLivePage = () => {
   const [moduleVisibility, setModuleVisibility] = useState(() => {
     if (isPublicLookup) return {};
     try {
-      const sid = String(crmProfile?.id || currentUser?.crmAdmissionId || currentUser?.id || "").trim();
+      const sid = String(crmProfile?.id || currentUser?.crmAdmissionId || currentUser?.id || "")
+        .replace(/^std-/i, "")
+        .trim();
       const saved = sid ? localStorage.getItem(`om_lms_portfolio_modules_${sid}`) : null;
       if (saved) return JSON.parse(saved);
     } catch {}

@@ -852,8 +852,24 @@ export const lmsService = {
 
   submitStudentBatchAssignment: async (assignmentId, studentId, { file, linkUrl = "", notes = "", assignmentTitle = "" }) => {
     const nowIso = new Date().toISOString();
+    const formData = new FormData();
+    formData.append("student_id", String(studentId));
+    if (file && typeof file === "object") {
+      formData.append("file", file);
+    }
+    formData.append("link_url", linkUrl || "");
+    formData.append("notes", notes || "");
 
-    // Persist local submission cache for this student
+    const res = await fetch(`${CRM_BACKEND_API}/lms/assignments/${assignmentId}/submit/`, {
+      method: "POST",
+      body: formData,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success) {
+      throw new Error(json?.error || `Assignment submission failed (${res.status}). Please try again.`);
+    }
+
+    // Persist local submission cache ONLY after server confirms
     try {
       const subKey = studentId ? `om_lms_assignment_submissions_${studentId}` : "om_lms_assignment_submissions";
       const subs = JSON.parse(localStorage.getItem(subKey) || "{}");
@@ -861,7 +877,7 @@ export const lmsService = {
         submittedAt: nowIso,
         submissionLink: linkUrl,
         submissionNotes: notes,
-        fileName: file?.name || "assignment_project.pdf",
+        fileName: file?.name || json?.file_name || "",
         status: "submitted",
       };
       localStorage.setItem(subKey, JSON.stringify(subs));
@@ -869,58 +885,9 @@ export const lmsService = {
       console.warn("Could not cache assignment submission:", e);
     }
 
-    try {
-      const formData = new FormData();
-      formData.append("student_id", String(studentId));
-      if (file && typeof file === "object") {
-        formData.append("file", file);
-      }
-      formData.append("link_url", linkUrl || "");
-      formData.append("notes", notes || "");
-
-      const endpoints = [CRM_BACKEND_API];
-
-      for (const base of endpoints) {
-        try {
-          const res = await fetch(`${base}/lms/assignments/${assignmentId}/submit/`, {
-            method: "POST",
-            body: formData,
-          });
-          if (res.ok) {
-            const json = await res.json();
-            if (json && json.success) {
-              // Record activity milestone
-              const localAssignments = lmsService.getAssignments();
-              const found = localAssignments.find((a) => String(a.id) === String(assignmentId));
-              const title = found?.title || "Practical Project Assignment";
-              lmsService.recordStudentActivity(studentId, {
-                id: `act-assign-${assignmentId}-${Date.now()}`,
-                type: "assignment",
-                action: "submitted practical assignment for",
-                target: title,
-                timestamp: nowIso,
-              });
-              return json;
-            }
-          }
-        } catch (e) {
-          // try next
-        }
-      }
-    } catch (err) {
-      console.error("Error submitting assignment to backend:", err);
-    }
-
-    // Local fallback
-    const res = lmsService.submitAssignment(assignmentId, {
-      submissionLink: linkUrl,
-      submissionNotes: notes,
-      submittedFileName: file?.name || "assignment_project.pdf",
-    });
-
     const localAssignments = lmsService.getAssignments();
     const found = localAssignments.find((a) => String(a.id) === String(assignmentId));
-    const title = found?.title || "Practical Project Assignment";
+    const title = assignmentTitle || found?.title || "Practical Project Assignment";
     lmsService.recordStudentActivity(studentId, {
       id: `act-assign-${assignmentId}-${Date.now()}`,
       type: "assignment",
@@ -928,8 +895,7 @@ export const lmsService = {
       target: title,
       timestamp: nowIso,
     });
-
-    return res;
+    return json;
   },
 
   // Assignments
@@ -1271,7 +1237,7 @@ export const lmsService = {
   toggleDiscussionReaction: async (targetType, targetId, studentId, voteType) => {
     try {
       const cleanId = String(targetId).replace("disc-", "");
-      const voteVal = voteType === "down" ? -1 : 1;
+      const voteVal = voteType === "down" ? -1 : voteType === "up" ? 1 : 0;
       const res = await fetch(`${CRM_BACKEND_API}/lms/forums/${targetType}/${cleanId}/vote/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

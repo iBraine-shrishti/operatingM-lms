@@ -1,6 +1,7 @@
 import { ModalPortal } from "../components/common/ModalPortal";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { lmsService } from "../services/lmsService";
+import { sanitizeHtml } from "../utils/sanitizeHtml";
 import {
   FileText,
   Search,
@@ -926,9 +927,10 @@ export const NotesReviewsPage = () => {
                       <div
                         className="prose-note"
                         dangerouslySetInnerHTML={{
-                          __html:
+                          __html: sanitizeHtml(
                             contentText ||
-                            "<p class='italic text-slate-400'>Empty note</p>",
+                              "<p class='italic text-slate-400'>Empty note</p>"
+                          ),
                         }}
                       />
                       <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white/90 dark:from-[#0b1329]/90 to-transparent pointer-events-none" />
@@ -1377,10 +1379,11 @@ export const NotesReviewsPage = () => {
             <div className="flex-1 p-6 sm:p-8 overflow-y-auto prose-note text-slate-800 dark:text-slate-100 leading-relaxed text-sm sm:text-base">
               <div
                 dangerouslySetInnerHTML={{
-                  __html:
+                  __html: sanitizeHtml(
                     viewingNote.content ||
-                    viewingNote.text ||
-                    "<p class='italic text-slate-400'>No content recorded.</p>",
+                      viewingNote.text ||
+                      "<p class='italic text-slate-400'>No content recorded.</p>"
+                  ),
                 }}
               />
             </div>

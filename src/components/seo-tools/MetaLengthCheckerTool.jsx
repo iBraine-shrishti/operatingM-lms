@@ -245,6 +245,15 @@ export const MetaLengthCheckerTool = () => {
                 <p className="text-[10px] text-slate-500">Optimal length for mobile & desktop SERP</p>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={handleCopyTags}
+              className="w-full py-2.5 rounded-xl bg-[#003873] hover:bg-[#002855] text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+              <span>{copied ? "HTML Meta Tags Copied!" : "Copy HTML Meta Tags"}</span>
+            </button>
           </div>
         </div>
       </div>

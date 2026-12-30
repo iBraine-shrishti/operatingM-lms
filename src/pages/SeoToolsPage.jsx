@@ -226,7 +226,13 @@ export const SeoToolsPage = () => {
     },
   ];
 
-  const activeTool = tools.find((t) => t.id === activeToolId);
+  const TOOL_ID_ALIASES = {
+    "robots-txt-generator": "robots-txt-creator",
+    "mobile-friendliness": "mobile-friendliness-test",
+    "domain-authority": "domain-authority-checker",
+  };
+  const resolvedToolId = TOOL_ID_ALIASES[activeToolId] || activeToolId;
+  const activeTool = tools.find((t) => t.id === resolvedToolId);
 
   const handleOpenTool = (toolId) => {
     setSearchParams({ tool: toolId });

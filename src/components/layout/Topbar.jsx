@@ -107,17 +107,25 @@ export const Topbar = ({ onToggleSidebar, onOpenSearch, sidebarCollapsed }) => {
     setNotifOpen(false);
   };
 
-  // Student ID for Firebase channel
+  // Student ID for Firebase channel (never fall back to a hardcoded student ID)
   const cleanSid = String(
     currentUser?.crmAdmissionId ||
       currentUser?.id ||
       currentUser?.admissionNo ||
       currentUser?.student_id ||
-      "267",
-  ).replace("std-", "");
+      "",
+  )
+    .replace(/^std-/i, "")
+    .trim();
 
   // Real-time notification listener (dual sync: Backend MySQL + Firebase)
   useEffect(() => {
+    if (!cleanSid) {
+      setNotificationsList([]);
+      setUnreadNotifications(0);
+      return;
+    }
+
     let personalNotifs = {};
     let broadcastNotifs = {};
     let backendNotifs = [];
@@ -175,7 +183,7 @@ export const Topbar = ({ onToggleSidebar, onOpenSearch, sidebarCollapsed }) => {
     const fetchBackend = async () => {
       try {
         const res = await fetch(
-          `${CRM_BACKEND_API}/lms/notifications/?student_id=${cleanSid || "267"}`,
+          `${CRM_BACKEND_API}/lms/notifications/?student_id=${encodeURIComponent(cleanSid)}`,
         );
         if (res.ok) {
           const data = await res.json();
@@ -199,7 +207,7 @@ export const Topbar = ({ onToggleSidebar, onOpenSearch, sidebarCollapsed }) => {
     let unsubBroadcast = () => {};
     try {
       unsubPersonal = onValue(
-        ref(db, `lms_notifications/${cleanSid || "267"}`),
+        ref(db, `lms_notifications/${cleanSid}`),
         (snap) => {
           personalNotifs = snap.val() || {};
           updateCombined();
@@ -244,13 +252,13 @@ export const Topbar = ({ onToggleSidebar, onOpenSearch, sidebarCollapsed }) => {
   // Mark single notification read
   const handleMarkNotificationRead = async (notif) => {
     // 1. Mark in backend
-    if (notif.id) {
+    if (notif.id && cleanSid) {
       try {
         await fetch(`${CRM_BACKEND_API}/lms/notifications/mark-read/`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            student_id: cleanSid || "267",
+            student_id: cleanSid,
             notification_id: notif.id,
           }),
         });
@@ -272,19 +280,21 @@ export const Topbar = ({ onToggleSidebar, onOpenSearch, sidebarCollapsed }) => {
     );
     setUnreadNotifications((prev) => Math.max(0, prev - 1));
 
-    if (notif.linkUrl) {
+    const targetUrl = notif.linkUrl || notif.link_url;
+    if (targetUrl) {
       setNotifOpen(false);
-      navigate(notif.linkUrl);
+      navigate(targetUrl);
     }
   };
 
   // Mark all notifications read
   const handleMarkAllRead = async () => {
+    if (!cleanSid) return;
     try {
       await fetch(`${CRM_BACKEND_API}/lms/notifications/mark-read/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ student_id: cleanSid || "267" }),
+        body: JSON.stringify({ student_id: cleanSid }),
       });
     } catch (e) {}
 

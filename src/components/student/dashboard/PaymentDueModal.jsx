@@ -21,28 +21,32 @@ export const PaymentDueModal = ({
 }) => {
   if (!isOpen) return null;
 
-  const studentName = currentUser?.name || crmProfile?.studentName || crmProfile?.name || "Student";
+  const studentName =
+    currentUser?.name ||
+    crmProfile?.studentName ||
+    crmProfile?.name ||
+    "Student";
   const admissionId = formatAdmissionNo(
     crmProfile?.admissionNo ||
-    crmProfile?.admission_no ||
-    currentUser?.admissionNo ||
-    crmProfile?.id ||
-    currentUser?.crmAdmissionId ||
-    currentUser?.id ||
-    ""
+      crmProfile?.admission_no ||
+      currentUser?.admissionNo ||
+      crmProfile?.id ||
+      currentUser?.crmAdmissionId ||
+      currentUser?.id ||
+      "",
   );
-  const studentCourse = crmProfile?.course || currentUser?.course || "Digital Marketing";
+  const studentCourse =
+    crmProfile?.course || currentUser?.course || "Digital Marketing";
   const centerBranch = crmProfile?.branch || currentUser?.branch || "";
 
-  const installmentAmount = paymentInfo.installmentAmount || "₹12,500";
-  const termText =
-    paymentInfo.termText || "Term 3 Tuition Fee • 3 of 4 Installments";
-  const dueDateText = paymentInfo.dueDateText || "October 14, 2026";
-  const daysRemainingText =
-    paymentInfo.daysRemainingText || "7 Days Remaining • Due Oct 14, 2026";
+  const installmentAmount = paymentInfo.installmentAmount || "₹0";
+  const termText = paymentInfo.termText || "Fee installment details pending";
+  const dueDateText = paymentInfo.dueDateText || "Not scheduled";
+  const daysRemainingText = paymentInfo.daysRemainingText || "—";
 
-  const selectedOpt =
-    reminderOptions.find((o) => o.days === selectedReminderDays) ||
+  const selectedOpt = reminderOptions.find(
+    (o) => o.days === selectedReminderDays,
+  ) ||
     reminderOptions[1] || {
       days: 3,
       date: new Date(Date.now() + 3 * 86400000).toLocaleDateString("en-US", {
@@ -57,7 +61,9 @@ export const PaymentDueModal = ({
     if (onPayNow) {
       onPayNow();
     } else if (paymentInfo.isCleared) {
-      alert("All fees are fully cleared. Official fee receipts are verified by accounts.");
+      alert(
+        "All fees are fully cleared. Official fee receipts are verified by accounts.",
+      );
       if (onClose) onClose();
     } else {
       alert("Redirecting to Razorpay / UPI Secure Payment Gateway (Demo)...");
@@ -79,8 +85,8 @@ export const PaymentDueModal = ({
                 {paymentInfo.isCleared
                   ? "Fee Summary & Receipts"
                   : paymentInfo.isOverdue
-                  ? "Fee Installment Overdue"
-                  : "Fee Installment Due"}
+                    ? "Fee Installment Overdue"
+                    : "Fee Installment Due"}
               </h3>
               <p
                 className={`text-xs font-semibold ${
@@ -157,7 +163,10 @@ export const PaymentDueModal = ({
           {paymentInfo.isCleared ? (
             <div className="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/90 dark:border-emerald-500/30 rounded-xl p-3 space-y-1.5 text-center">
               <span className="text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center justify-center gap-1.5">
-                <Check size={13} className="text-emerald-600 dark:text-emerald-400" />
+                <Check
+                  size={13}
+                  className="text-emerald-600 dark:text-emerald-400"
+                />
                 <span>All Installments Cleared & Verified</span>
               </span>
               <p className="text-[10.5px] text-emerald-700 dark:text-emerald-300 font-medium leading-tight">
@@ -168,7 +177,10 @@ export const PaymentDueModal = ({
             <div className="bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/90 dark:border-amber-500/30 rounded-xl p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                  <Clock size={13} className="text-amber-700 dark:text-amber-400" />
+                  <Clock
+                    size={13}
+                    className="text-amber-700 dark:text-amber-400"
+                  />
                   <span>Remind Me Later Options:</span>
                 </span>
                 <span className="text-[10px] font-bold text-amber-900 dark:text-amber-300 bg-amber-200/80 dark:bg-amber-950/60 px-2 py-0.5 rounded">
@@ -183,7 +195,9 @@ export const PaymentDueModal = ({
                     <button
                       key={opt.days}
                       type="button"
-                      onClick={() => onSelectReminderDays && onSelectReminderDays(opt.days)}
+                      onClick={() =>
+                        onSelectReminderDays && onSelectReminderDays(opt.days)
+                      }
                       className={`py-2 px-1 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
                         isSelected
                           ? "bg-amber-500 border-amber-600 text-slate-950 font-black shadow-xs ring-2 ring-amber-300 dark:ring-amber-500"
@@ -238,7 +252,10 @@ export const PaymentDueModal = ({
                 className="px-3 sm:px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
                 title={`Snooze for ${selectedReminderDays} days`}
               >
-                <Clock size={13} className="text-amber-600 dark:text-amber-400" />
+                <Clock
+                  size={13}
+                  className="text-amber-600 dark:text-amber-400"
+                />
                 <span>Remind in {selectedReminderDays}d</span>
               </button>
 

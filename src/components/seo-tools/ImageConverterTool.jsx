@@ -65,6 +65,12 @@ export const ImageConverterTool = () => {
         const mimeForCanvas = format === "image/x-icon" ? "image/png" : format;
         canvas.toBlob(
           (blob) => {
+            if (format === "image/avif" && (!blob || blob.type !== "image/avif")) {
+              setConvertedBlob(null);
+              setIsConverting(false);
+              alert("AVIF encoding is not supported by this browser. Please select WEBP, PNG, or JPG.");
+              return;
+            }
             setConvertedBlob(blob);
             setIsConverting(false);
           },

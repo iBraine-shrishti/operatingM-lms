@@ -1,6 +1,13 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, X, Flame, Clock, ArrowRight, CheckCircle2 } from "lucide-react";
+import {
+  AlertTriangle,
+  X,
+  Flame,
+  Clock,
+  ArrowRight,
+  CheckCircle2,
+} from "lucide-react";
 
 /**
  * Reusable Pending & Overdue Assignments Modal Dialog
@@ -35,7 +42,7 @@ export const PendingAssignmentsModal = ({
   };
 
   const overdueCount = assignments.filter(
-    (a) => a.status === "overdue" || a.isOverdue || a.daysLeft < 0
+    (a) => a.status === "overdue" || a.isOverdue || a.daysLeft < 0,
   ).length;
   const pendingCount = Math.max(0, assignments.length - overdueCount);
 
@@ -96,8 +103,11 @@ export const PendingAssignmentsModal = ({
                 className="text-rose-600 dark:text-rose-400 shrink-0 animate-pulse"
               />
               <span className="font-semibold">
-                <strong>Due date gone for {overdueCount} assignment{overdueCount > 1 ? "s" : ""}!</strong> Submit
-                immediately to prevent grade penalty.
+                <strong>
+                  Due date gone for {overdueCount} assignment
+                  {overdueCount > 1 ? "s" : ""}!
+                </strong>{" "}
+                Submit immediately to prevent grade penalty.
               </span>
             </div>
           </div>
@@ -114,103 +124,109 @@ export const PendingAssignmentsModal = ({
                 No Pending Assignments
               </h4>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
-                No assignments have been assigned to your batch in the database yet, or all your tasks have been completed.
+                No assignments have been assigned to your batch in the database
+                yet, or all your tasks have been completed.
               </p>
             </div>
           ) : (
             assignments.map((assign) => {
-            const isOverdue = assign.status === "overdue" || assign.daysLeft < 0;
-            const isUrgent = assign.daysLeft > 0 && assign.daysLeft <= 2;
-            const isYellow = assign.daysLeft > 2 && assign.daysLeft <= 7;
+              const isOverdue =
+                assign.status === "overdue" ||
+                assign.isOverdue ||
+                (assign.daysLeft !== undefined &&
+                  assign.daysLeft !== null &&
+                  assign.daysLeft < 0);
+              const isUrgent = assign.daysLeft > 0 && assign.daysLeft <= 2;
+              const isYellow = assign.daysLeft > 2 && assign.daysLeft <= 7;
 
-            return (
-              <div
-                key={assign.id}
-                onClick={() => handleSelect(assign)}
-                className={`p-3.5 sm:p-4 rounded-xl border transition-all cursor-pointer group flex items-start justify-between gap-3 shadow-2xs hover:shadow-md hover:-translate-y-0.5 ${
-                  isOverdue
-                    ? "border-rose-300 dark:border-rose-500/50 bg-rose-50/40 dark:bg-rose-950/40 hover:bg-rose-50/80 dark:hover:bg-rose-900/40"
-                    : isUrgent
-                      ? "border-rose-200 dark:border-rose-600/40 bg-rose-50/30 dark:bg-rose-950/30 hover:bg-rose-50/70 dark:hover:bg-rose-900/30"
-                      : isYellow
-                        ? "border-amber-200 dark:border-amber-500/40 bg-amber-50/30 dark:bg-amber-950/30 hover:bg-amber-50/70 dark:hover:bg-amber-900/30"
-                        : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-blue-50/30 dark:hover:bg-slate-850 hover:border-blue-300 dark:hover:border-blue-500/40"
-                }`}
-              >
-                <div className="space-y-1.5 min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
+              return (
+                <div
+                  key={assign.id}
+                  onClick={() => handleSelect(assign)}
+                  className={`p-3.5 sm:p-4 rounded-xl border transition-all cursor-pointer group flex items-start justify-between gap-3 shadow-2xs hover:shadow-md hover:-translate-y-0.5 ${
+                    isOverdue
+                      ? "border-rose-300 dark:border-rose-500/50 bg-rose-50/40 dark:bg-rose-950/40 hover:bg-rose-50/80 dark:hover:bg-rose-900/40"
+                      : isUrgent
+                        ? "border-rose-200 dark:border-rose-600/40 bg-rose-50/30 dark:bg-rose-950/30 hover:bg-rose-50/70 dark:hover:bg-rose-900/30"
+                        : isYellow
+                          ? "border-amber-200 dark:border-amber-500/40 bg-amber-50/30 dark:bg-amber-950/30 hover:bg-amber-50/70 dark:hover:bg-amber-900/30"
+                          : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-blue-50/30 dark:hover:bg-slate-850 hover:border-blue-300 dark:hover:border-blue-500/40"
+                  }`}
+                >
+                  <div className="space-y-1.5 min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span
+                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${
+                          isOverdue
+                            ? "bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800"
+                            : isUrgent
+                              ? "bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800"
+                              : isYellow
+                                ? "bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                                : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                        }`}
+                      >
+                        {assign.badgeText}
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-300 font-semibold truncate">
+                        {assign.course}
+                      </span>
+                    </div>
+
+                    <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-cyan-300 transition-colors">
+                      {assign.title}
+                    </h4>
+
+                    <p className="text-[11.5px] text-slate-500 dark:text-slate-300 line-clamp-1 font-medium">
+                      {assign.instructions}
+                    </p>
+
+                    <div className="flex items-center gap-2 text-[11px] font-semibold pt-0.5">
+                      <Clock
+                        size={12}
+                        className={
+                          isOverdue
+                            ? "text-rose-600 dark:text-rose-400"
+                            : isUrgent
+                              ? "text-rose-600 dark:text-rose-400"
+                              : isYellow
+                                ? "text-amber-600 dark:text-amber-400"
+                                : "text-slate-400"
+                        }
+                      />
+                      <span
+                        className={
+                          isOverdue
+                            ? "text-rose-700 dark:text-rose-400 font-bold"
+                            : isUrgent
+                              ? "text-rose-700 dark:text-rose-400 font-bold"
+                              : isYellow
+                                ? "text-amber-700 dark:text-amber-400 font-bold"
+                                : "text-slate-600 dark:text-slate-400"
+                        }
+                      >
+                        {assign.dueDate}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 flex items-center self-center">
                     <span
-                      className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${
+                      className={`text-xs font-bold px-3 py-1.5 rounded-lg border flex items-center gap-1 shadow-2xs transition-all ${
                         isOverdue
-                          ? "bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800"
+                          ? "bg-rose-600 text-white border-rose-600 group-hover:bg-rose-700 shadow-[0_0_10px_rgba(244,63,94,0.3)]"
                           : isUrgent
-                            ? "bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800"
-                            : isYellow
-                              ? "bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
-                              : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                            ? "bg-rose-600 text-white border-rose-600 group-hover:bg-rose-700 shadow-[0_0_10px_rgba(244,63,94,0.3)]"
+                            : "bg-white dark:bg-slate-800 text-blue-700 dark:text-cyan-300 border-slate-200 dark:border-slate-700 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600"
                       }`}
                     >
-                      {assign.badgeText}
-                    </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-300 font-semibold truncate">
-                      {assign.course}
-                    </span>
-                  </div>
-
-                  <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-cyan-300 transition-colors">
-                    {assign.title}
-                  </h4>
-
-                  <p className="text-[11.5px] text-slate-500 dark:text-slate-300 line-clamp-1 font-medium">
-                    {assign.instructions}
-                  </p>
-
-                  <div className="flex items-center gap-2 text-[11px] font-semibold pt-0.5">
-                    <Clock
-                      size={12}
-                      className={
-                        isOverdue
-                          ? "text-rose-600 dark:text-rose-400"
-                          : isUrgent
-                            ? "text-rose-600 dark:text-rose-400"
-                            : isYellow
-                              ? "text-amber-600 dark:text-amber-400"
-                              : "text-slate-400"
-                      }
-                    />
-                    <span
-                      className={
-                        isOverdue
-                          ? "text-rose-700 dark:text-rose-400 font-bold"
-                          : isUrgent
-                            ? "text-rose-700 dark:text-rose-400 font-bold"
-                            : isYellow
-                              ? "text-amber-700 dark:text-amber-400 font-bold"
-                              : "text-slate-600 dark:text-slate-400"
-                      }
-                    >
-                      {assign.dueDate}
+                      Submit <ArrowRight size={12} />
                     </span>
                   </div>
                 </div>
-
-                <div className="shrink-0 flex items-center self-center">
-                  <span
-                    className={`text-xs font-bold px-3 py-1.5 rounded-lg border flex items-center gap-1 shadow-2xs transition-all ${
-                      isOverdue
-                        ? "bg-rose-600 text-white border-rose-600 group-hover:bg-rose-700 shadow-[0_0_10px_rgba(244,63,94,0.3)]"
-                        : isUrgent
-                          ? "bg-rose-600 text-white border-rose-600 group-hover:bg-rose-700 shadow-[0_0_10px_rgba(244,63,94,0.3)]"
-                          : "bg-white dark:bg-slate-800 text-blue-700 dark:text-cyan-300 border-slate-200 dark:border-slate-700 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600"
-                    }`}
-                  >
-                    Submit <ArrowRight size={12} />
-                  </span>
-                </div>
-              </div>
-            );
-          })
-        )}
+              );
+            })
+          )}
         </div>
 
         {/* Modal Footer */}

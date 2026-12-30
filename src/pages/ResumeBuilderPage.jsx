@@ -3,6 +3,7 @@ import { StudentPageHeader } from "../components/student/StudentPageHeader";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { CRM_BASE_URL } from "../services/crmService";
+import { getSessionToken } from "../utils/deviceUtils";
 import {
   createInitialResumeData,
   TEMPLATES_CONFIG,
@@ -26,10 +27,35 @@ export const ResumeBuilderPage = () => {
   const { currentUser, crmProfile, crmBatch, crmCertificates } = useAuth();
   const { showToast } = useToast();
 
-  // 1. Resume Content State
+  const cleanStudentId = String(
+    crmProfile?.id || currentUser?.crmAdmissionId || currentUser?.id || ""
+  )
+    .replace(/^std-/i, "")
+    .trim();
+
+  const storagePrefix = cleanStudentId
+    ? `om_lms_resume_v1_${cleanStudentId}`
+    : "om_lms_resume_v1_anon";
+  const kData = `${storagePrefix}_data`;
+  const kTemplate = `${storagePrefix}_template`;
+  const kTheme = `${storagePrefix}_theme`;
+  const kCustomColor = `${storagePrefix}_custom_color`;
+  const kUpdatedAt = `${storagePrefix}_updated_at`;
+
+  const getAuthHeaders = useCallback((extra = {}) => {
+    const token = getSessionToken();
+    return {
+      ...extra,
+      ...(token
+        ? { "X-Session-Token": token, Authorization: `Bearer ${token}` }
+        : {}),
+    };
+  }, []);
+
+  // 1. Resume Content State (strictly student-scoped)
   const [resumeData, setResumeData] = useState(() => {
     try {
-      const saved = localStorage.getItem("om_lms_resume_data");
+      const saved = localStorage.getItem(kData);
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
@@ -52,9 +78,9 @@ export const ResumeBuilderPage = () => {
     );
   });
 
-  // Auto-sync student profile on first load if default was empty
+  // Auto-sync student profile on first load if scoped storage is empty
   useEffect(() => {
-    if (!localStorage.getItem("om_lms_resume_data")) {
+    if (!localStorage.getItem(kData)) {
       const initial = createInitialResumeData(
         currentUser,
         crmProfile,
@@ -63,17 +89,12 @@ export const ResumeBuilderPage = () => {
       );
       setResumeData(initial);
       try {
-        localStorage.setItem("om_lms_resume_data", JSON.stringify(initial));
+        localStorage.setItem(kData, JSON.stringify(initial));
       } catch (e) {}
     }
-  }, [currentUser?.name, crmProfile?.name, crmBatch?.courseName]);
+  }, [kData, currentUser?.name, crmProfile?.name, crmBatch?.courseName]);
 
   const syncTimerRef = useRef(null);
-  const cleanStudentId = String(
-    crmProfile?.id || currentUser?.crmAdmissionId || currentUser?.id || ""
-  )
-    .replace(/^std-/i, "")
-    .trim();
 
   const scheduleBackendSync = useCallback(
     (nextData, nextTemplate, nextTheme, nextCustomColor) => {
@@ -82,13 +103,13 @@ export const ResumeBuilderPage = () => {
       syncTimerRef.current = setTimeout(() => {
         const updatedAt = new Date().toISOString();
         try {
-          localStorage.setItem("om_lms_resume_updated_at", updatedAt);
+          localStorage.setItem(kUpdatedAt, updatedAt);
         } catch (e) {}
         fetch(
           `${CRM_BASE_URL}/lms/public-showcase/${encodeURIComponent(cleanStudentId)}/`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify({
               studentName:
                 nextData?.personalInfo?.fullName ||
@@ -109,7 +130,7 @@ export const ResumeBuilderPage = () => {
         });
       }, 1200);
     },
-    [cleanStudentId, currentUser?.name]
+    [cleanStudentId, currentUser?.name, kUpdatedAt, getAuthHeaders]
   );
 
   useEffect(() => {
@@ -118,18 +139,18 @@ export const ResumeBuilderPage = () => {
     };
   }, []);
 
-  // Save changes to localStorage + sync to backend
+  // Save changes to student-scoped localStorage + sync to backend
   const handleDataChange = (updated) => {
     setResumeData(updated);
     try {
-      localStorage.setItem("om_lms_resume_data", JSON.stringify(updated));
+      localStorage.setItem(kData, JSON.stringify(updated));
     } catch (e) {
       console.warn("Failed to persist resume:", e);
     }
     scheduleBackendSync(updated, selectedTemplate, selectedThemeId, customColor);
   };
 
-  // Reset to initial profile prefill
+  // Reset to initial profile prefill + sync reset to backend
   const handleReset = () => {
     if (
       window.confirm(
@@ -144,8 +165,9 @@ export const ResumeBuilderPage = () => {
       );
       setResumeData(fresh);
       try {
-        localStorage.setItem("om_lms_resume_data", JSON.stringify(fresh));
+        localStorage.setItem(kData, JSON.stringify(fresh));
       } catch (e) {}
+      scheduleBackendSync(fresh, selectedTemplate, selectedThemeId, customColor);
       showToast(
         "Resume reset to default student credentials",
         "info",
@@ -156,45 +178,54 @@ export const ResumeBuilderPage = () => {
 
   // 2. Template Selector State
   const [selectedTemplate, setSelectedTemplate] = useState(() => {
-    const saved = localStorage.getItem("om_lms_resume_template");
+    const saved = localStorage.getItem(kTemplate);
     if (!saved || saved === "dual-arch-creative") return "modern-executive";
     return saved;
   });
 
   const handleTemplateChange = (templateId) => {
     setSelectedTemplate(templateId);
-    localStorage.setItem("om_lms_resume_template", templateId);
+    localStorage.setItem(kTemplate, templateId);
     scheduleBackendSync(resumeData, templateId, selectedThemeId, customColor);
   };
 
   // 3. Theme / Multi-tone Color State
   const [selectedThemeId, setSelectedThemeId] = useState(() => {
-    return localStorage.getItem("om_lms_resume_theme") || "om-navy";
+    return localStorage.getItem(kTheme) || "om-navy";
   });
-  const [customColor, setCustomColor] = useState("#003873");
+  const [customColor, setCustomColor] = useState(() => {
+    return localStorage.getItem(kCustomColor) || "#003873";
+  });
 
   const handleThemeChange = (themeId) => {
     setSelectedThemeId(themeId);
-    localStorage.setItem("om_lms_resume_theme", themeId);
+    localStorage.setItem(kTheme, themeId);
     scheduleBackendSync(resumeData, selectedTemplate, themeId, customColor);
   };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(kCustomColor, customColor);
+    } catch (e) {}
+  }, [kCustomColor, customColor]);
 
   // Hydrate newer resume from shared backend on mount (Web <-> Mobile sync)
   useEffect(() => {
     if (!cleanStudentId) return;
     let active = true;
     fetch(
-      `${CRM_BASE_URL}/lms/public-showcase/${encodeURIComponent(cleanStudentId)}/`
+      `${CRM_BASE_URL}/lms/public-showcase/${encodeURIComponent(cleanStudentId)}/`,
+      { headers: getAuthHeaders() }
     )
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (!active || !json?.success || !json.resume) return;
         const remote = json.resume;
-        const hasLocal = Boolean(localStorage.getItem("om_lms_resume_data"));
+        const hasLocal = Boolean(localStorage.getItem(kData));
         const remoteTs = remote._updatedAt
           ? new Date(remote._updatedAt).getTime()
           : 0;
-        const localRawTs = localStorage.getItem("om_lms_resume_updated_at");
+        const localRawTs = localStorage.getItem(kUpdatedAt);
         const localTs = localRawTs ? new Date(localRawTs).getTime() : 0;
 
         if (!hasLocal || (remoteTs > 0 && remoteTs > localTs)) {
@@ -212,18 +243,19 @@ export const ResumeBuilderPage = () => {
                 ? "modern-executive"
                 : remote._templateId;
             setSelectedTemplate(nextTpl);
-            localStorage.setItem("om_lms_resume_template", nextTpl);
+            localStorage.setItem(kTemplate, nextTpl);
           }
           if (remote._themeId) {
             setSelectedThemeId(remote._themeId);
-            localStorage.setItem("om_lms_resume_theme", remote._themeId);
+            localStorage.setItem(kTheme, remote._themeId);
           }
           if (remote._customColor) {
             setCustomColor(remote._customColor);
+            localStorage.setItem(kCustomColor, remote._customColor);
           }
-          localStorage.setItem("om_lms_resume_data", JSON.stringify(remote));
+          localStorage.setItem(kData, JSON.stringify(remote));
           if (remote._updatedAt) {
-            localStorage.setItem("om_lms_resume_updated_at", remote._updatedAt);
+            localStorage.setItem(kUpdatedAt, remote._updatedAt);
           }
         }
       })
@@ -231,7 +263,7 @@ export const ResumeBuilderPage = () => {
     return () => {
       active = false;
     };
-  }, [cleanStudentId]);
+  }, [cleanStudentId, kData, kTemplate, kTheme, kCustomColor, kUpdatedAt, getAuthHeaders]);
 
   const activeTheme = getThemeById(selectedThemeId, customColor);
 

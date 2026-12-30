@@ -817,11 +817,11 @@ export const MetaTagsGeneratorTool = () => {
           `<meta property="og:image" content="${siteUrl}og-image.jpg" />`,
           ``,
           `<!-- X (Twitter) -->`,
-          `<meta property="twitter:card" content="summary_large_image" />`,
-          `<meta property="twitter:url" content="${siteUrl}" />`,
-          `<meta property="twitter:title" content="${esc(modalSuggestion.title)}" />`,
-          `<meta property="twitter:description" content="${esc(desc)}" />`,
-          `<meta property="twitter:image" content="${siteUrl}og-image.jpg" />`,
+          `<meta name="twitter:card" content="summary_large_image" />`,
+          `<meta name="twitter:url" content="${siteUrl}" />`,
+          `<meta name="twitter:title" content="${esc(modalSuggestion.title)}" />`,
+          `<meta name="twitter:description" content="${esc(desc)}" />`,
+          `<meta name="twitter:image" content="${siteUrl}og-image.jpg" />`,
         ].join("\n");
 
         return (

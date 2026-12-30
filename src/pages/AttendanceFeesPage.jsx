@@ -24,14 +24,6 @@ export const AttendanceFeesPage = () => {
   const [attendanceView, setAttendanceView] = useState("graph"); // 'graph' | 'logs'
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
 
-  const attendanceTrendData = [
-    { month: "Nov", rate: 91 },
-    { month: "Dec", rate: 88 },
-    { month: "Jan", rate: 94 },
-    { month: "Feb", rate: 89 },
-    { month: "Mar", rate: 93 },
-  ];
-
   const totalFees = crmProfile?.totalFees || 0;
   const totalPaid = crmProfile?.totalPaid || 0;
   const balanceDue =
@@ -115,6 +107,7 @@ export const AttendanceFeesPage = () => {
       </div>
 
       {/* 1. Classroom Attendance Card */}
+      {(crmActiveTab === "overview" || crmActiveTab === "academic") && (
       <div className="bg-white dark:bg-[#0b1329] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-2xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
@@ -150,7 +143,7 @@ export const AttendanceFeesPage = () => {
               }`}
             >
               <Calendar size={13} />
-              <span>Class Logs ({crmAttendance.logs?.length || 0})</span>
+              <span>Class Logs ({crmAttendance?.logs?.length || 0})</span>
             </button>
           </div>
         </div>
@@ -158,7 +151,7 @@ export const AttendanceFeesPage = () => {
         {attendanceView === "graph" ? (
           <div className="pt-2">
             <AttendanceComparisonChart
-              enrolledCourseTitle={crmProfile.course || "Diploma in Digital Marketing"}
+              enrolledCourseTitle={crmProfile?.course || "Diploma in Digital Marketing"}
               crmAttendance={crmAttendance}
               studentData={crmProfile}
             />
@@ -166,7 +159,7 @@ export const AttendanceFeesPage = () => {
         ) : (
           /* Class Logs List */
           <div className="space-y-2 pt-1 max-h-[360px] overflow-y-auto pr-1.5 custom-scrollbar">
-            {crmAttendance.logs && crmAttendance.logs.length > 0 ? (
+            {crmAttendance?.logs && crmAttendance.logs.length > 0 ? (
               crmAttendance.logs.map((log, lIdx) => (
                 <div
                   key={lIdx}
@@ -194,8 +187,8 @@ export const AttendanceFeesPage = () => {
                         )}
                       </div>
                       <span className="text-slate-400 dark:text-slate-500 text-[11px] mt-0.5 block">
-                        {log.date} • {log.batch_name || crmProfile.batch || "Classroom"} • Faculty:{" "}
-                        {log.trainer_name || crmProfile.facultyLead || "Faculty Trainer"}
+                        {log.date} • {log.batch_name || crmProfile?.batch || "Classroom"} • Faculty:{" "}
+                        {log.trainer_name || crmProfile?.facultyLead || "Faculty Trainer"}
                       </span>
                       {log.assignment && (
                         <span className="text-blue-600 dark:text-blue-400 text-[10px] font-semibold mt-0.5 block">
@@ -225,8 +218,10 @@ export const AttendanceFeesPage = () => {
           </div>
         )}
       </div>
+      )}
 
       {/* 2. Accounts & Enrollment Billing Card */}
+      {(crmActiveTab === "overview" || crmActiveTab === "financial") && (
       <div className="bg-white dark:bg-[#0b1329] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-2xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
@@ -234,8 +229,14 @@ export const AttendanceFeesPage = () => {
               <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                 Accounts & Enrollment Billing
               </h3>
-              <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/80">
-                Fully Cleared
+              <span
+                className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border ${
+                  balanceDue <= 0
+                    ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/80"
+                    : "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border-amber-200/80 dark:border-amber-800/80"
+                }`}
+              >
+                {balanceDue <= 0 ? "Fully Cleared" : "Balance Due"}
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-normal mt-0.5">
@@ -374,6 +375,7 @@ export const AttendanceFeesPage = () => {
           )}
         </div>
       </div>
+      )}
 
       {/* Official Fee Receipt Modal */}
       <FeeReceiptModal

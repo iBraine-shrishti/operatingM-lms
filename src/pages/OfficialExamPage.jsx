@@ -312,9 +312,12 @@ export const OfficialExamPage = () => {
 
   // 4. SUBMIT AND EVALUATE PAPER
   const handleFinalSubmission = (isDisqualified = false) => {
+    const defaultMarks = Number(selectedTrack.marksPerQuestion) || 2.0;
     let totalCorrect = 0;
     let totalIncorrect = 0;
     let totalUnattempted = 0;
+    let marksPositive = 0;
+    let maxScoreRaw = 0;
     const domainScores = {};
 
     questions.forEach((q) => {
@@ -328,25 +331,38 @@ export const OfficialExamPage = () => {
       }
       domainScores[secKey].total += 1;
 
+      const qMarks = Number(q.marks) || defaultMarks;
+      maxScoreRaw += qMarks;
+
+      const correctOpt = Array.isArray(q.options) ? q.options.find((o) => o?.isCorrect) : null;
+      const correctKey = q.correctAnswer ?? q.correctOptionId ?? correctOpt?.id ?? null;
+
       const studentAns = selectedAnswers[q.id];
       if (!studentAns) {
         totalUnattempted += 1;
-      } else if (studentAns === q.correctAnswer) {
+      } else if (correctKey !== null && studentAns === correctKey) {
         totalCorrect += 1;
+        marksPositive += qMarks;
         domainScores[secKey].correct += 1;
       } else {
         totalIncorrect += 1;
       }
     });
 
-    const marksPositive = totalCorrect * (selectedTrack.marksPerQuestion || 2.0);
     const penaltyDeduction = 0.0; // Strictly zero negative marking
     const finalScore = Number(marksPositive.toFixed(2));
-    const maxScore = Number((questions.length * (selectedTrack.marksPerQuestion || 2.0)).toFixed(2));
-    const percentage = Number(((finalScore / maxScore) * 100).toFixed(1));
-    const passed = !isDisqualified && percentage >= (selectedTrack.passingScorePercent || 85.0);
+    const maxScore = Number(maxScoreRaw.toFixed(2));
+    const percentage = maxScore > 0 ? Number(((finalScore / maxScore) * 100).toFixed(1)) : 0;
+    const passThreshold = Number(
+      selectedTrack.passingPercentage ??
+      selectedTrack.passScorePercentage ??
+      selectedTrack.passingScorePercent ??
+      85.0
+    );
+    const passed = !isDisqualified && maxScore > 0 && percentage >= passThreshold;
 
-    const certId = `${selectedTrack.code}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const trackCode = selectedTrack.code || `OMC-CERT-${selectedTrack.id}`;
+    const certId = `${trackCode}-${Math.floor(100000 + Math.random() * 900000)}`;
 
     setExamResult({
       isDisqualified,
@@ -431,14 +447,24 @@ export const OfficialExamPage = () => {
       }
     }
 
-    // Submit to backend dynamically
+    // Submit to backend dynamically & surface sync warnings
     try {
-      lmsService.submitStudentExam(
-        cleanSid,
-        selectedTrack.id || selectedTrack.numericId,
-        selectedAnswers,
-        (selectedTrack.durationSeconds || 3600) - timeRemaining
-      );
+      Promise.resolve(
+        lmsService.submitStudentExam(
+          cleanSid,
+          selectedTrack.id || selectedTrack.numericId,
+          selectedAnswers,
+          (selectedTrack.durationSeconds || 3600) - timeRemaining
+        )
+      )
+        .then((resp) => {
+          if (resp && resp.success === false) {
+            console.warn("Exam backend sync failed:", resp.error || resp);
+          }
+        })
+        .catch((err) => {
+          console.warn("Could not submit exam to backend:", err);
+        });
     } catch (err) {
       console.warn("Could not submit exam to backend:", err);
     }
