@@ -92,6 +92,7 @@ export const LoginPage = () => {
       setTimeout(() => setSaveToast(""), 3500);
     } catch (err) {
       console.warn("Could not save to localStorage", err);
+      setError("Could not save login details locally on this browser.");
     }
   };
 

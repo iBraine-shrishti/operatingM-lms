@@ -342,7 +342,7 @@ export const LessonPlayerPage = () => {
 
   // Toggle speed
   const cyclePlaybackSpeed = () => {
-    const speeds = [1, 1.25, 1.5, 1.75, 2];
+    const speeds = [0.75, 1, 1.25, 1.5, 1.75, 2];
     const nextIdx = (speeds.indexOf(playbackSpeed) + 1) % speeds.length;
     const nextSpeed = speeds[nextIdx];
     setPlaybackSpeed(nextSpeed);

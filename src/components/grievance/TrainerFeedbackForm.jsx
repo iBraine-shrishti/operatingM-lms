@@ -49,6 +49,10 @@ export const TrainerFeedbackForm = () => {
       showToast("Please select how the course content was covered.", "warning", "Evaluation Required");
       return;
     }
+    if (!formData.communication) {
+      showToast("Please select whether the trainer's communication was understandable.", "warning", "Communication Required");
+      return;
+    }
 
     if (!formData.overall_rating) {
       showToast("Please select an overall rating from 1 to 10.", "warning", "Rating Required");
@@ -63,9 +67,13 @@ export const TrainerFeedbackForm = () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...formData, ref: feedbackRef }),
-      }).catch(() => null);
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error || `Submission failed (HTTP ${res.status}).`);
+      }
 
-      // Cache locally in student history
+      // Cache locally in student history ONLY after server confirms
       try {
         const cached = JSON.parse(
           localStorage.getItem("om_lms_trainer_feedback_history") || "[]"
@@ -87,9 +95,12 @@ export const TrainerFeedbackForm = () => {
       showToast("Feedback submitted successfully!", "success", "Feedback Recorded");
       setFormData({ ...initialState, name: studentName });
     } catch (err) {
-      console.warn("Trainer feedback network fallback:", err);
-      showToast("Feedback recorded in academic records.", "success", "Submitted");
-      setFormData({ ...initialState, name: studentName });
+      console.warn("Trainer feedback submission error:", err);
+      showToast(
+        err?.message || "Could not submit feedback. Please check your connection and try again.",
+        "error",
+        "Submission Failed"
+      );
     } finally {
       setIsSubmitting(false);
     }

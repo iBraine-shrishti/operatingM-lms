@@ -44,18 +44,25 @@ export const PaymentDueModal = ({
   const dueDateText = paymentInfo.dueDateText || "Not scheduled";
   const daysRemainingText = paymentInfo.daysRemainingText || "—";
 
-  const selectedOpt = reminderOptions.find(
-    (o) => o.days === selectedReminderDays,
-  ) ||
-    reminderOptions[1] || {
-      days: 3,
-      date: new Date(Date.now() + 3 * 86400000).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      }),
-      desc: "Recommended (Alerts resume in 3 days)",
-    };
+  const activeReminderOptions =
+    Array.isArray(reminderOptions) && reminderOptions.length > 0
+      ? reminderOptions
+      : [2, 3, 4, 5].map((days) => ({
+          days,
+          date: new Date(Date.now() + days * 86400000).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }),
+          desc:
+            days === 3
+              ? "Recommended (Alerts resume in 3 days)"
+              : `Alerts resume in ${days} days`,
+        }));
+
+  const selectedOpt =
+    activeReminderOptions.find((o) => o.days === selectedReminderDays) ||
+    activeReminderOptions[1];
 
   const handlePay = () => {
     if (onPayNow) {
@@ -276,7 +283,7 @@ export const PaymentDueModal = ({
                 <div className="px-3 py-1 text-[10.5px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 mb-1">
                   Choose Snooze Duration
                 </div>
-                {reminderOptions.map((opt) => (
+                {activeReminderOptions.map((opt) => (
                   <button
                     key={opt.days}
                     type="button"

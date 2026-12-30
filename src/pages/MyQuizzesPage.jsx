@@ -603,7 +603,7 @@ export const MyQuizzesPage = () => {
                     Time Spent
                   </span>
                   <span className="font-bold text-slate-800 dark:text-slate-200">
-                    {scoreReviewModal.timeSpent || "14 mins"}
+                    {scoreReviewModal.timeSpent || "—"}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900/60">
@@ -611,7 +611,7 @@ export const MyQuizzesPage = () => {
                     Completion Date
                   </span>
                   <span className="font-bold text-slate-800 dark:text-slate-200">
-                    {scoreReviewModal.completedDate || "18 Feb 2026"}
+                    {scoreReviewModal.completedDate || "—"}
                   </span>
                 </div>
               </div>

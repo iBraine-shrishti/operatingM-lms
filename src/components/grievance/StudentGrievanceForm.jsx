@@ -252,6 +252,15 @@ export const StudentGrievanceForm = () => {
     if (!files.length) return;
 
     for (const f of files) {
+      if (f.size > 15 * 1024 * 1024) {
+        showToast?.(
+          `"${f.name}" exceeds the 15 MB upload limit.`,
+          "error",
+          "File Too Large"
+        );
+        continue;
+      }
+
       const localMeta = {
         name: f.name,
         size: `${(f.size / 1024).toFixed(1)} KB`,
@@ -265,15 +274,20 @@ export const StudentGrievanceForm = () => {
           method: "POST",
           body: uploadData,
         });
-        if (res.ok) {
-          const resJson = await res.json();
-          if (resJson?.url) {
-            localMeta.url = resJson.url;
-            localMeta.filename = resJson.filename;
-          }
+        const resJson = await res.json().catch(() => ({}));
+        if (!res.ok || !resJson?.url) {
+          throw new Error(resJson?.error || `Upload failed (HTTP ${res.status})`);
         }
+        localMeta.url = resJson.url;
+        localMeta.filename = resJson.filename;
       } catch (err) {
         console.warn("Evidence file upload to server:", err);
+        showToast?.(
+          err?.message || `Could not upload "${f.name}". Please retry.`,
+          "error",
+          "Upload Failed"
+        );
+        continue;
       }
 
       setFormData((prev) => ({
@@ -332,25 +346,19 @@ export const StudentGrievanceForm = () => {
     };
 
     try {
-      // 1. Send to backend CRM
-      let serverTicketId = ticketId;
-      try {
-        const res = await fetch(`${CRM_BACKEND_API}/feedback/grievance/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (res && res.ok) {
-          const resData = await res.json().catch(() => null);
-          if (resData?.ticket_id) {
-            serverTicketId = resData.ticket_id;
-          }
-        }
-      } catch (netErr) {
-        console.warn("Backend grievance submission:", netErr);
+      // 1. Send to backend CRM — surface real failure instead of faking a ticket ID
+      const res = await fetch(`${CRM_BACKEND_API}/feedback/grievance/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const resData = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(resData?.error || `Grievance submission failed (HTTP ${res.status}).`);
       }
+      const serverTicketId = resData?.ticket_id || ticketId;
 
-      // 2. Cache in localStorage so submission is never lost
+      // 2. Cache in localStorage ONLY after server confirms
       try {
         const cached = JSON.parse(
           localStorage.getItem("om_lms_grievance_history") || "[]"
@@ -392,9 +400,9 @@ export const StudentGrievanceForm = () => {
     } catch (err) {
       console.warn("Grievance submission network error:", err);
       showToast(
-        `Recorded locally. Ticket #${ticketId}`,
-        "success",
-        "Saved"
+        err?.message || "Could not submit your grievance. Please check your connection and try again.",
+        "error",
+        "Submission Failed"
       );
     } finally {
       setIsSubmitting(false);

@@ -250,7 +250,7 @@ export const AuthProvider = ({ children }) => {
         batchAssignments,
       ] = await Promise.all([
         crmService.getStudentAttendance(targetId),
-        crmService.getBatchSchedule("Andheri"),
+        crmService.getBatchSchedule(profile?.branch || profile?.center || "Andheri"),
         crmService.getCertificates(studentName),
         crmService.getAvailableStudents(),
         lmsService.fetchStudentCoursePermissions(targetId),

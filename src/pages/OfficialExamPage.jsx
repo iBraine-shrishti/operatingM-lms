@@ -42,8 +42,8 @@ export const OfficialExamPage = () => {
     ""
   );
   const candidateAvatar = studentData?.avatar || currentUser?.avatar || null;
-  const centerNode = `${studentData?.center || "Borivali Center"} • Assessment Node`;
-  const sessionHash = "SHA256: 9e887f4c10a30b2e847d91";
+  const centerNode = `${studentData?.center || "Operating Media"} • Assessment Node`;
+  const sessionHash = rollNumber ? `NODE-${rollNumber}` : "SESSION-ACTIVE";
 
   const studentUser = useMemo(() => {
     try {
