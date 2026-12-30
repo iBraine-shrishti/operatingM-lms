@@ -81,10 +81,14 @@ export const ActivityAdminFeed = ({
                     <Clock size={13} className="text-slate-400 dark:text-slate-500" />
                     <span>{act.timeAgo}</span>
                   </span>
-                  <span className="text-slate-300 dark:text-slate-700">•</span>
-                  <span className="text-slate-600 dark:text-slate-400 font-medium">
-                    Live CRM Sync
-                  </span>
+                  {act.source && (
+                    <>
+                      <span className="text-slate-300 dark:text-slate-700">•</span>
+                      <span className="text-slate-600 dark:text-slate-400 font-medium">
+                        {act.source}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

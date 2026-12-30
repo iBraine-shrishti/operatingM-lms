@@ -264,7 +264,8 @@ export const Sidebar = ({ collapsed, onToggleCollapse, onCloseMobile }) => {
       const studentUser = JSON.parse(localStorage.getItem("om_lms_student_user") || "{}");
       const cachedProfile = JSON.parse(localStorage.getItem("om_lms_crm_cached_profile") || "{}");
       const studentId = crmService.getSelectedStudentId() || crmProfile?.id || currentUser?.crmAdmissionId || studentUser.id || studentUser.student_id || "";
-      const baseApi = CRM_BACKEND_API || "https://crm.dmsoi.org/api";
+      const baseApi = CRM_BACKEND_API;
+      if (!baseApi) return;
 
       fetch(`${baseApi}/lms/student/quizzes/${studentId ? `?student_id=${studentId}` : ""}`)
         .then((res) => (res.ok ? res.json() : null))
@@ -467,7 +468,8 @@ export const Sidebar = ({ collapsed, onToggleCollapse, onCloseMobile }) => {
     }
 
     const updateJobsCount = () => {
-      const baseApi = CRM_BACKEND_API || "https://crm.dmsoi.org/api";
+      const baseApi = CRM_BACKEND_API;
+      if (!baseApi) return;
       fetch(`${baseApi}/lms/jobs/${cleanId ? `?student_id=${encodeURIComponent(cleanId)}` : ""}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {

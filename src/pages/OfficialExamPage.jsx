@@ -70,7 +70,7 @@ export const OfficialExamPage = () => {
     studentUser.student_id ||
     cachedProfile.id ||
     cachedProfile.crmAdmissionId ||
-    "267"
+    ""
   ).replace("std-", "");
 
   const [assignedTracks, setAssignedTracks] = useState([]);

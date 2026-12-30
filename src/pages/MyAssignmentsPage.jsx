@@ -355,7 +355,9 @@ export const MyAssignmentsPage = () => {
                       {/* Submissions */}
                       <td className="py-5 px-6 whitespace-nowrap">
                         <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
-                          {a.totalSubmissions || 45} submissions
+                          {a.totalSubmissions !== undefined && a.totalSubmissions !== null
+                            ? `${a.totalSubmissions} submissions`
+                            : ""}
                         </span>
                       </td>
 

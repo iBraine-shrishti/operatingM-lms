@@ -160,7 +160,7 @@ export const DomainAuthorityTool = () => {
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
                     <div className="flex justify-between text-[11px] font-bold mb-1">
-                      <span className="text-slate-500 dark:text-slate-400">Domain Authority (DA)</span>
+                      <span className="text-slate-500 dark:text-slate-400">Est. Authority</span>
                       <span className="text-blue-600 dark:text-cyan-400">{pct} / 100</span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
@@ -173,7 +173,7 @@ export const DomainAuthorityTool = () => {
 
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
                     <div className="flex justify-between text-[11px] font-bold mb-1">
-                      <span className="text-slate-500 dark:text-slate-400">Page Authority (PA)</span>
+                      <span className="text-slate-500 dark:text-slate-400">Open PageRank</span>
                       <span className="text-emerald-600 dark:text-emerald-400">{score.toFixed(2)} / 10</span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">

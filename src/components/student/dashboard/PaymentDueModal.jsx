@@ -239,7 +239,8 @@ export const PaymentDueModal = ({
 
         {/* Modal Footer */}
         <div className="p-3.5 sm:p-4 bg-slate-50 dark:bg-[#0f172a] border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 relative">
-          {/* Remind Me Later Split / Dropdown Button */}
+          {/* Remind Me Later Split / Dropdown Button (hidden when fees are cleared) */}
+          {!paymentInfo.isCleared ? (
           <div className="relative">
             <div className="inline-flex rounded-xl shadow-2xs border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden">
               <button
@@ -307,6 +308,9 @@ export const PaymentDueModal = ({
               </div>
             )}
           </div>
+          ) : (
+            <div />
+          )}
 
           {/* View Fee Status Button */}
           <button

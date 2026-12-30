@@ -52,7 +52,11 @@ export const TakeAssignmentPage = () => {
   const assignment = useMemo(() => {
     if (assignments.length === 0) return null;
     if (id) {
-      return assignments.find((a) => a.id === id) || null;
+      return (
+        assignments.find(
+          (a) => String(a.id) === String(id) || String(a.numericId) === String(id)
+        ) || null
+      );
     }
     return assignments.find((a) => a.status === "pending") || assignments[0] || null;
   }, [id, assignments]);
@@ -65,9 +69,17 @@ export const TakeAssignmentPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResubmitting, setIsResubmitting] = useState(false);
 
+  // Sync form fields when assignment finishes loading asynchronously
+  useEffect(() => {
+    if (!assignment) return;
+    setSubmissionLink((prev) => prev || assignment.submissionLink || "");
+    setSubmissionNotes((prev) => prev || assignment.submissionNotes || "");
+    setFileName((prev) => prev || assignment.submittedFileName || "");
+  }, [assignment?.id]);
 
   const isApproved = assignment?.status === "approved" || assignment?.status === "graded";
-  const isNotApproved = assignment?.status === "not_approved";
+  const isNotApproved =
+    assignment?.status === "not_approved" || assignment?.status === "revision_required";
   const isSubmitted = assignment?.status === "submitted" || isApproved || isNotApproved;
   const isFormActive = !isApproved && (!isSubmitted || isResubmitting || isNotApproved);
 
@@ -79,6 +91,15 @@ export const TakeAssignmentPage = () => {
         "Please provide a project link or attach a project file.",
         "warning",
         "Submission Required"
+      );
+      return;
+    }
+
+    if (fileObj && fileObj.size > 50 * 1024 * 1024) {
+      showToast(
+        "File exceeds the 50 MB maximum upload limit. Please compress or share a Drive link.",
+        "error",
+        "File Too Large"
       );
       return;
     }

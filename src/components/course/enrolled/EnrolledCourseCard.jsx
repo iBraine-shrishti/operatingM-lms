@@ -141,7 +141,10 @@ export const EnrolledCourseCard = ({
         {isAdmin && (
           <button
             type="button"
-            onClick={onEditClick}
+            onClick={(e) => {
+              e.stopPropagation();
+              onEditClick?.(e);
+            }}
             className="py-2 sm:py-2.5 px-3 rounded-xl border border-amber-300/80 dark:border-amber-700/80 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-300 font-bold text-[11px] sm:text-xs flex items-center justify-center space-x-1.5 transition-all shadow-2xs cursor-pointer active:scale-[0.98]"
             title="Edit Course in Course Builder"
           >
@@ -151,7 +154,10 @@ export const EnrolledCourseCard = ({
         )}
         <button
           type="button"
-          onClick={onOutlineClick}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOutlineClick?.(e);
+          }}
           className="flex-1 py-2 sm:py-2.5 px-2.5 sm:px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px] sm:text-xs flex items-center justify-center space-x-1.5 transition-all shadow-2xs cursor-pointer active:scale-[0.98]"
         >
           <BookOpen size={13} />
@@ -159,7 +165,10 @@ export const EnrolledCourseCard = ({
         </button>
         <button
           type="button"
-          onClick={onResumeClick}
+          onClick={(e) => {
+            e.stopPropagation();
+            onResumeClick?.(e);
+          }}
           className={`flex-1 py-2 sm:py-2.5 px-2.5 sm:px-3 rounded-xl text-white font-bold text-[11px] sm:text-xs flex items-center justify-center space-x-1.5 transition-all shadow-xs cursor-pointer active:scale-[0.98] ${
             isCompleted
               ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/20"

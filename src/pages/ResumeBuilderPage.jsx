@@ -288,7 +288,7 @@ export const ResumeBuilderPage = () => {
       <div className="resume-hide-on-print print:hidden">
         <StudentPageHeader
           category="Student Placement & Career Launchpad"
-          badgeText="Live AI & ATS Verified"
+          badgeText="ATS-Ready Templates"
           title="Dynamic Student Resume Builder"
           description="Build industry-standard, ATS-optimized resumes prefilled with your Operating Media certifications, real agency projects, and custom multi-tone color branding."
           metrics={[

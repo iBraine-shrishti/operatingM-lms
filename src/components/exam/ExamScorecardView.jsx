@@ -50,26 +50,34 @@ export const ExamScorecardView = ({
 
           <span
             className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-mono font-bold uppercase tracking-widest inline-block mb-2.5 ${
-              examResult.passed
+              examResult.isDisqualified
+                ? "bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40"
+                : examResult.passed
                 ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40"
                 : "bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-600/40"
             }`}
           >
-            {examResult.passed
+            {examResult.isDisqualified
+              ? "EXAM TERMINATED • DISQUALIFIED (PROCTORING VIOLATION)"
+              : examResult.passed
               ? "OFFICIAL RESULT: PASSED • DIPLOMA CERTIFIED"
-              : `ASSESSMENT COMPLETED • PASSING MARK: ${track.passingScorePercent || 85.0}%`}
+              : `ASSESSMENT COMPLETED • PASSING MARK: ${track.passingPercentage ?? track.passScorePercentage ?? track.passingScorePercent ?? 85.0}%`}
           </span>
 
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-950 dark:text-white">
-            {examResult.passed
+            {examResult.isDisqualified
+              ? `Examination Disqualified, ${candidateName}`
+              : examResult.passed
               ? `Congratulations, ${candidateName}! You Cleared the Examination`
-              : `Assessment Completed - Passing Threshold ${track.passingScorePercent || 85.0}%`}
+              : `Assessment Completed - Passing Threshold ${track.passingPercentage ?? track.passScorePercentage ?? track.passingScorePercent ?? 85.0}%`}
           </h2>
 
           <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 mt-2 max-w-2xl mx-auto leading-relaxed">
-            {examResult.passed
+            {examResult.isDisqualified
+              ? "This attempt was automatically submitted due to multiple tab/window switch violations. Please contact your coordinator if you believe this was an error."
+              : examResult.passed
               ? `You have successfully demonstrated mastery across ${track.title} competencies and qualified for your official Certificate.`
-              : `The passing threshold for this certification is ${track.passingScorePercent || 85.0}%. You can review the course modules and retake the evaluation.`}
+              : `The passing threshold for this certification is ${track.passingPercentage ?? track.passScorePercentage ?? track.passingScorePercent ?? 85.0}%. You can review the course modules and retake the evaluation.`}
           </p>
 
           {/* Numerical Score */}

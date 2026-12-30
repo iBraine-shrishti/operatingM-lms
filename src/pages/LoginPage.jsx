@@ -205,6 +205,19 @@ export const LoginPage = () => {
 
       if (student && !student.deviceConflict) {
         setConflictData(null);
+        try {
+          if (rememberMe) {
+            localStorage.setItem("om_lms_saved_email", conflictData.loginId);
+            localStorage.setItem("om_lms_saved_password", conflictData.password);
+            localStorage.setItem("om_lms_remember_me", "true");
+          } else {
+            localStorage.removeItem("om_lms_saved_email");
+            localStorage.removeItem("om_lms_saved_password");
+            localStorage.setItem("om_lms_remember_me", "false");
+          }
+        } catch (storageErr) {
+          console.warn("Failed saving rememberMe state", storageErr);
+        }
 
         login("STUDENT");
         if (updateCurrentUser) {

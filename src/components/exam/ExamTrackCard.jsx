@@ -268,7 +268,7 @@ export const ExamTrackCard = ({ track, onSelectTrack }) => {
         <div className="border-t border-slate-100 dark:border-slate-800/80 mt-4 pt-3 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
           <div className="flex items-center gap-1.5">
             <Clock size={14} className="text-[#1a73e8] dark:text-blue-400 shrink-0" />
-            <span>30 mins</span>
+            <span>{track.durationMinutes ? `${track.durationMinutes} mins` : "—"}</span>
           </div>
 
           <span className="text-slate-200 dark:text-slate-700">|</span>
@@ -282,7 +282,7 @@ export const ExamTrackCard = ({ track, onSelectTrack }) => {
 
           <div className="flex items-center gap-1.5">
             <Star size={14} className="text-amber-500 fill-amber-500 shrink-0" />
-            <span>{track.passingScorePercent || 85}%</span>
+            <span>{track.passingPercentage ?? track.passScorePercentage ?? track.passingScorePercent ?? 85}%</span>
           </div>
         </div>
 

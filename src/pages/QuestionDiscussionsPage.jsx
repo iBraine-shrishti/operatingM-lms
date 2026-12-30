@@ -40,7 +40,7 @@ export const QuestionDiscussionsPage = () => {
 
   const studentId = currentUser?.crmAdmissionId
     ? `std-${currentUser.crmAdmissionId}`
-    : (currentUser?.id || currentUser?.admissionNo || currentUser?.student_id || "std-267");
+    : (currentUser?.id || currentUser?.admissionNo || currentUser?.student_id || "");
 
   // Fetch discussions from live API
   const loadDiscussions = async () => {

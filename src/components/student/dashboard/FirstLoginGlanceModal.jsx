@@ -214,10 +214,12 @@ export const FirstLoginGlanceModal = ({
 
               {/* Identity Badges */}
               <div className="flex flex-wrap items-center gap-2 pt-1">
+                {admissionId && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-black/20 text-[11px] sm:text-xs font-semibold text-white/95 border border-white/15">
                   <Calendar size={11} className="text-blue-200" />
                   ID: <strong className="font-bold">{admissionId}</strong>
                 </span>
+                )}
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-black/20 text-[11px] sm:text-xs font-semibold text-white/95 border border-white/15">
                   <ShieldCheck size={11} className="text-emerald-300" />
                   {centerBranch}

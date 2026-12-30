@@ -27,6 +27,10 @@ export const ForumCreatePostModal = ({
   // Process uploaded image file directly to VPS storage
   const processImageFile = async (file) => {
     if (!file || !file.type.startsWith("image/")) return;
+    if (file.size > 8 * 1024 * 1024) {
+      alert("Image exceeds the 8MB maximum limit. Please choose a smaller image.");
+      return;
+    }
     setImageFileName(file.name);
     setIsUploadingImage(true);
     try {

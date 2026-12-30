@@ -270,7 +270,11 @@ export const ProfileOverviewSection = ({
                 pendingInst?.date ||
                 studentData.nextDueDate ||
                 "Scheduled Date";
-              const isOverdue = pendingInst?.isOverdue ?? true;
+              const parsedDue = new Date(instDate);
+              const isOverdue =
+                pendingInst?.isOverdue !== undefined
+                  ? Boolean(pendingInst.isOverdue)
+                  : !isNaN(parsedDue.getTime()) && parsedDue.getTime() < Date.now();
 
               return (
                 <div className="mt-3.5 p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/60 flex items-start space-x-2.5 text-xs text-rose-800 dark:text-rose-300">
