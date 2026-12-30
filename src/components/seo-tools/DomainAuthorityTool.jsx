@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ShieldCheck, Search, Loader2, AlertCircle, Download } from "lucide-react";
+import { ShieldCheck, Search, Loader2, AlertCircle } from "lucide-react";
 
 const cleanDomain = (input) => {
   const trimmed = input.trim();

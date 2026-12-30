@@ -318,7 +318,7 @@ export const FirstLoginGlanceModal = ({
               </div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                  {progressPercent}%
+                  {Math.round(Number(progressPercent) || 0)}%
                 </span>
                 <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   {progressPercent >= 75 ? "Excellent" : progressPercent > 0 ? "In Progress" : "Not Started"}

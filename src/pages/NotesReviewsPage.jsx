@@ -421,16 +421,22 @@ export const NotesReviewsPage = () => {
       return true;
     });
 
-    // Sort
+    // Sort by real timestamp when available
+    const noteTs = (n) => {
+      const t = new Date(n.createdAt || n.date || "").getTime();
+      return Number.isNaN(t) ? 0 : t;
+    };
     result.sort((a, b) => {
       if (sortBy === "title") {
         return (a.lessonTitle || "").localeCompare(b.lessonTitle || "");
       }
       if (sortBy === "oldest") {
-        return (a.id || "").localeCompare(b.id || "");
+        const diff = noteTs(a) - noteTs(b);
+        return diff !== 0 ? diff : String(a.id || "").localeCompare(String(b.id || ""));
       }
       // default: newest
-      return (b.id || "").localeCompare(a.id || "");
+      const diff = noteTs(b) - noteTs(a);
+      return diff !== 0 ? diff : String(b.id || "").localeCompare(String(a.id || ""));
     });
 
     return result;

@@ -265,6 +265,7 @@ export async function fetchLiveBatchSchedules(branch = "Andheri", timing = "10:0
   }
 
   // Graceful fallback to verified reference schedule if API timing has 0 rows on test DB
+  const usedLiveData = Boolean(rows && rows.length > 0);
   if (!rows || rows.length === 0) {
     rows = REFERENCE_BATCH_SCHEDULES[branchKey]?.[timing] ||
            REFERENCE_BATCH_SCHEDULES[branchKey]?.["10:00 AM - 12:00 PM"] ||
@@ -293,6 +294,6 @@ export async function fetchLiveBatchSchedules(branch = "Andheri", timing = "10:0
     facultyRole,
     schedules,
     activeModule,
-    isLiveFromCrm: true,
+    isLiveFromCrm: usedLiveData,
   };
 }

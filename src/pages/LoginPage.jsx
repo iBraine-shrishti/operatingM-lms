@@ -124,7 +124,8 @@ export const LoginPage = () => {
         setConflictData({
           activeDevice: student.activeDevice || {},
           conflictToken: student.conflictToken || "",
-          deviceType: student.deviceType || "PC",
+          deviceType:
+            student.deviceType || student.activeDevice?.device_type || "PC",
           loginId: trimmedLogin,
           password: trimmedPass,
         });

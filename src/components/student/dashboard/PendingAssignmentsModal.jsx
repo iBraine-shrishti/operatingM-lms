@@ -177,9 +177,11 @@ export const PendingAssignmentsModal = ({
                       {assign.title}
                     </h4>
 
+                    {assign.instructions && (
                     <p className="text-[11.5px] text-slate-500 dark:text-slate-300 line-clamp-1 font-medium">
                       {assign.instructions}
                     </p>
+                    )}
 
                     <div className="flex items-center gap-2 text-[11px] font-semibold pt-0.5">
                       <Clock

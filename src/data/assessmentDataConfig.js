@@ -232,13 +232,17 @@ export const filterAndSortAssignments = (
     return true;
   });
 
-  // Sort
+  // Sort (parse dates instead of lexicographic string compare)
+  const parseDueMs = (val) => {
+    const t = new Date(val || "").getTime();
+    return Number.isNaN(t) ? 0 : t;
+  };
   result.sort((a, b) => {
     if (sortBy === "dueDateAsc") {
-      return (a.dueDate || "").localeCompare(b.dueDate || "");
+      return parseDueMs(a.dueDate) - parseDueMs(b.dueDate);
     }
     if (sortBy === "dueDateDesc") {
-      return (b.dueDate || "").localeCompare(a.dueDate || "");
+      return parseDueMs(b.dueDate) - parseDueMs(a.dueDate);
     }
     if (sortBy === "title") {
       return (a.title || "").localeCompare(b.title || "");
