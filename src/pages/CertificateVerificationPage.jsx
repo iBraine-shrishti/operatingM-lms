@@ -14,19 +14,65 @@ import {
   Check,
 } from "lucide-react";
 import { useToast } from "../context/ToastContext";
+import { CRM_BASE_URL } from "../services/crmService";
 
 export const CertificateVerificationPage = () => {
   const [searchParams] = useSearchParams();
   const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
 
-  // Read query params or fallback to current student certificate
-  const certificateId = searchParams.get("id") || "";
-  const studentName = searchParams.get("name") || "";
-  const courseTitle =
-    searchParams.get("course") || "Digital Marketing & Artificial Intelligence";
-  const issueDate = searchParams.get("issued") || "";
-  const expiryDate = searchParams.get("expiry") || "";
+  // Query param certificate ID — verified live against Django backend
+  const certificateId = (searchParams.get("id") || searchParams.get("cid") || "").trim();
+  const queryExpiry = searchParams.get("expiry") || "";
+
+  const [verifyState, setVerifyState] = useState(() => (certificateId ? "loading" : "not_found")); // loading | verified | not_found | error
+  const [serverRecord, setServerRecord] = useState(null);
+
+  useEffect(() => {
+    if (!certificateId) {
+      setVerifyState("not_found");
+      setServerRecord(null);
+      return;
+    }
+    let mounted = true;
+    setVerifyState("loading");
+    fetch(`${CRM_BASE_URL}/certificates/verify/?cid=${encodeURIComponent(certificateId)}`)
+      .then(async (res) => {
+        if (!mounted) return;
+        if (res.status === 404 || res.status === 400) {
+          setServerRecord(null);
+          setVerifyState("not_found");
+          return;
+        }
+        if (!res.ok) {
+          setServerRecord(null);
+          setVerifyState("error");
+          return;
+        }
+        const data = await res.json();
+        if (data && data.certificate_id) {
+          setServerRecord(data);
+          setVerifyState("verified");
+        } else {
+          setServerRecord(null);
+          setVerifyState("not_found");
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setServerRecord(null);
+          setVerifyState("error");
+        }
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [certificateId]);
+
+  const studentName = serverRecord?.name || "";
+  const courseTitle = serverRecord?.course || "";
+  const issueDate = serverRecord?.date || "";
+  const expiryDate = queryExpiry;
 
   const currentUrl = typeof window !== "undefined" ? window.location.href : "";
 
@@ -97,21 +143,27 @@ export const CertificateVerificationPage = () => {
         </nav>
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
-          {/* Verification Status Banner (Active vs Expired) */}
+          {/* Verification Status Banner (Server-Verified vs Not Found / Error / Expired) */}
           <div
             className={`bg-white rounded-2xl border p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden ${
-              isExpired ? "border-rose-300" : "border-emerald-200"
+              verifyState !== "verified"
+                ? "border-rose-300"
+                : isExpired
+                ? "border-rose-300"
+                : "border-emerald-200"
             }`}
           >
             <div className="flex items-start sm:items-center space-x-3">
               <div
                 className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border ${
-                  isExpired
+                  verifyState === "loading"
+                    ? "bg-blue-50 text-blue-600 border-blue-200"
+                    : verifyState !== "verified" || isExpired
                     ? "bg-rose-50 text-rose-600 border-rose-200"
                     : "bg-emerald-50 text-emerald-600 border-emerald-200"
                 }`}
               >
-                {isExpired ? (
+                {verifyState !== "verified" || isExpired ? (
                   <ShieldAlert size={24} />
                 ) : (
                   <ShieldCheck size={24} />
@@ -121,23 +173,39 @@ export const CertificateVerificationPage = () => {
                 <div className="flex items-center space-x-2">
                   <span
                     className={`text-xs font-black uppercase tracking-wider ${
-                      isExpired ? "text-rose-700" : "text-emerald-700"
+                      verifyState === "loading"
+                        ? "text-blue-700"
+                        : verifyState !== "verified" || isExpired
+                        ? "text-rose-700"
+                        : "text-emerald-700"
                     }`}
                   >
-                    {isExpired
+                    {verifyState === "loading"
+                      ? "Verifying Certificate Against Ledger..."
+                      : verifyState === "not_found"
+                      ? "Certificate Record Not Found"
+                      : verifyState === "error"
+                      ? "Unable to Verify Right Now"
+                      : isExpired
                       ? "Official Credential Past Expiration"
                       : "Verified Authentic Institutional Credential"}
                   </span>
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      isExpired
+                      verifyState === "loading"
+                        ? "bg-blue-500 animate-pulse"
+                        : verifyState !== "verified" || isExpired
                         ? "bg-rose-500 animate-pulse"
                         : "bg-emerald-500 animate-pulse"
                     }`}
                   />
                 </div>
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-                  Operating Media Official Certification Record
+                  {verifyState === "verified"
+                    ? "Operating Media Official Certification Record"
+                    : verifyState === "loading"
+                    ? "Checking Operating Media Database..."
+                    : "This certificate ID could not be verified in our official records."}
                 </h2>
               </div>
             </div>
@@ -168,7 +236,8 @@ export const CertificateVerificationPage = () => {
             </div>
           </div>
 
-          {/* Certificate Display Canvas */}
+          {/* Certificate Display Canvas (ONLY rendered when server confirms authentic record) */}
+          {verifyState === "verified" && (
           <div className="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-8 md:p-10 shadow-sm print:border-none print:shadow-none print:p-0">
             <OperatingMediaCertificate
               studentName={studentName}
@@ -180,6 +249,7 @@ export const CertificateVerificationPage = () => {
               showBorder={true}
             />
           </div>
+          )}
 
           {/* Verification Metadata Ledger Details */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4 print:hidden">
